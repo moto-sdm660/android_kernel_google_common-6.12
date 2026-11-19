@@ -220,7 +220,8 @@ static void payton_dump_fn(struct work_struct *w)
 
 static void payton_save_logs(void)
 {
-	static const char * const dirs[] = { "/data", "/metadata" };
+	/* not /metadata: it is small and aconfigd needs the room early */
+	static const char * const dirs[] = { "/data" };
 	struct kmsg_dump_iter iter;
 	size_t sz = 4 << 20, len = 0;
 	char path[64];
