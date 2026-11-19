@@ -188,8 +188,31 @@ core_param(payton_dump_period, payton_dump_period, int, 0644);
 static void payton_dump_fn(struct work_struct *w);
 static DECLARE_DELAYED_WORK(payton_dump_work, payton_dump_fn);
 
+#include <linux/thermal.h>
+
+static void payton_log_temps(void)
+{
+	static const char * const zones[] = {
+		"cpu0-thermal", "cpu1-thermal", "cpu2-thermal", "cpu3-thermal",
+		"cpuss0-thermal", "cpuss1-thermal", "pwr-cluster-thermal",
+		"gpu-thermal", "aoss-thermal",
+	};
+	char line[256];
+	int i, n = 0, t;
+
+	for (i = 0; i < ARRAY_SIZE(zones); i++) {
+		struct thermal_zone_device *tz = thermal_zone_get_zone_by_name(zones[i]);
+
+		if (IS_ERR(tz) || thermal_zone_get_temp(tz, &t))
+			continue;
+		n += scnprintf(line + n, sizeof(line) - n, " %.*s=%d", 6, zones[i], t / 1000);
+	}
+	pr_info("payton: temps C:%s\n", n ? line : " (none)");
+}
+
 static void payton_dump_fn(struct work_struct *w)
 {
+	payton_log_temps();
 	payton_save_logs();
 	if (payton_dump_period > 0)
 		schedule_delayed_work(&payton_dump_work, payton_dump_period * HZ);
