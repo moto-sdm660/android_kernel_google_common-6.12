@@ -167,8 +167,35 @@ static int payton_dump_file(const char *path, const void *buf, size_t len)
 	return n < 0 ? n : 0;
 }
 
+static void payton_save_logs(void);
+
 /* Save this boot's logs where the recovery can read them, then reboot. */
 static void payton_reboot_fn(struct work_struct *w)
+{
+	pr_emerg("payton: payton_reboot_after=%d expired, saving logs\n",
+		 payton_reboot_after);
+	payton_save_logs();
+	kernel_restart("bootloader");
+}
+
+/*
+ * payton_dump_period=N: also save the logs every N seconds without
+ * rebooting, so whatever happens there's a recent copy to read back.
+ */
+static int payton_dump_period;
+core_param(payton_dump_period, payton_dump_period, int, 0644);
+
+static void payton_dump_fn(struct work_struct *w);
+static DECLARE_DELAYED_WORK(payton_dump_work, payton_dump_fn);
+
+static void payton_dump_fn(struct work_struct *w)
+{
+	payton_save_logs();
+	if (payton_dump_period > 0)
+		schedule_delayed_work(&payton_dump_work, payton_dump_period * HZ);
+}
+
+static void payton_save_logs(void)
 {
 	static const char * const dirs[] = { "/data", "/metadata" };
 	struct kmsg_dump_iter iter;
@@ -177,8 +204,6 @@ static void payton_reboot_fn(struct work_struct *w)
 	char *buf;
 	int i, ret = -ENOMEM;
 
-	pr_emerg("payton: payton_reboot_after=%d expired, saving logs\n",
-		 payton_reboot_after);
 	buf = vmalloc(sz);
 	if (buf) {
 		kmsg_dump_rewind(&iter);
@@ -196,7 +221,6 @@ static void payton_reboot_fn(struct work_struct *w)
 		break;
 	}
 	vfree(buf);
-	kernel_restart("bootloader");
 }
 static DECLARE_DELAYED_WORK(payton_reboot_work, payton_reboot_fn);
 
@@ -204,6 +228,8 @@ static int __init payton_reboot_init(void)
 {
 	if (payton_reboot_after > 0)
 		schedule_delayed_work(&payton_reboot_work, payton_reboot_after * HZ);
+	if (payton_dump_period > 0)
+		schedule_delayed_work(&payton_dump_work, payton_dump_period * HZ);
 	return 0;
 }
 late_initcall(payton_reboot_init);
