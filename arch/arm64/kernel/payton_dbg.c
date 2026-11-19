@@ -224,8 +224,52 @@ static void payton_save_logs(void)
 }
 static DECLARE_DELAYED_WORK(payton_reboot_work, payton_reboot_fn);
 
+/*
+ * payton_dump_bdev=/dev/block/by-name/X: on every reboot, write the logs raw
+ * to that partition (by then Android has unmounted /data):
+ *   "PAYTONLOG" magic, u32 kmsg length, u32 ramoops length, kmsg, ramoops
+ * Read back with: dd if=/dev/block/by-name/X of=log.bin bs=1M count=6
+ */
+static char payton_dump_bdev[64];
+core_param_cb(payton_dump_bdev, &param_ops_string, payton_dump_bdev, 0644);
+
+static int payton_raw_dump(struct notifier_block *nb, unsigned long action, void *data)
+{
+	struct kmsg_dump_iter iter;
+	size_t sz = 4 << 20, len = 0;
+	char *buf;
+	u32 *hdr;
+	int ret;
+
+	if (!payton_dump_bdev[0])
+		return NOTIFY_DONE;
+	buf = vmalloc(sz + PAYTON_RAMOOPS_SIZE + 64);
+	if (!buf)
+		return NOTIFY_DONE;
+	pr_emerg("payton: reboot (%lu, %s), saving logs to %s\n", action,
+		 data ? (char *)data : "-", payton_dump_bdev);
+	memset(buf, 0, 64);
+	memcpy(buf, "PAYTONLOG", 9);
+	kmsg_dump_rewind(&iter);
+	kmsg_dump_get_buffer(&iter, false, buf + 64, sz, &len);
+	memcpy(buf + 64 + len, __va(PAYTON_RAMOOPS_PA), PAYTON_RAMOOPS_SIZE);
+	hdr = (u32 *)(buf + 12);
+	hdr[0] = len;
+	hdr[1] = PAYTON_RAMOOPS_SIZE;
+	ret = payton_dump_file(payton_dump_bdev, buf, 64 + len + PAYTON_RAMOOPS_SIZE);
+	pr_emerg("payton: raw dump: %d\n", ret);
+	vfree(buf);
+	return NOTIFY_DONE;
+}
+
+static struct notifier_block payton_raw_nb = {
+	.notifier_call = payton_raw_dump,
+	.priority = INT_MAX,
+};
+
 static int __init payton_reboot_init(void)
 {
+	register_reboot_notifier(&payton_raw_nb);
 	if (payton_reboot_after > 0)
 		schedule_delayed_work(&payton_reboot_work, payton_reboot_after * HZ);
 	if (payton_dump_period > 0)
