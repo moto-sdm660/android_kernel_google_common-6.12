@@ -119,3 +119,31 @@ void payton_dbg_panic_log(void)
 				 strstr(t, "Internal error") ? 0xffff4040 : 0xffffffff);
 	}
 }
+
+/*
+ * payton_reboot_after=N: warm reboot to the bootloader N seconds after boot,
+ * so that pstore keeps the log of a userspace that never gets to adb (the
+ * power + volume down reset is a PMIC reset and loses the RAM).
+ */
+#include <linux/moduleparam.h>
+#include <linux/reboot.h>
+#include <linux/workqueue.h>
+
+static int payton_reboot_after;
+core_param(payton_reboot_after, payton_reboot_after, int, 0644);
+
+static void payton_reboot_fn(struct work_struct *w)
+{
+	pr_emerg("payton: payton_reboot_after=%d expired, rebooting to bootloader\n",
+		 payton_reboot_after);
+	kernel_restart("bootloader");
+}
+static DECLARE_DELAYED_WORK(payton_reboot_work, payton_reboot_fn);
+
+static int __init payton_reboot_init(void)
+{
+	if (payton_reboot_after > 0)
+		schedule_delayed_work(&payton_reboot_work, payton_reboot_after * HZ);
+	return 0;
+}
+late_initcall(payton_reboot_init);
