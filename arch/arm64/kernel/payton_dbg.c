@@ -36,3 +36,82 @@ void __ref payton_dbg(int stage, u32 color)
 	if (!payton_dbg_lin)
 		early_memunmap(p, BAND);
 }
+
+/* On panic: the tail of the kernel log, drawn in 16x32 text over the splash */
+#include <linux/font.h>
+#include <linux/kmsg_dump.h>
+#include <linux/string.h>
+
+#define SCALE	2
+#define COLS	(1080 / (8 * SCALE))
+#define ROWS	(1920 / (16 * SCALE))
+
+static char pd_rows[ROWS][COLS + 1];
+static int pd_head, pd_count;
+static char pd_line[1024];
+
+static void pd_push(const char *s, int n)
+{
+	char *r = pd_rows[pd_head];
+
+	if (n > COLS)
+		n = COLS;
+	memcpy(r, s, n);
+	r[n] = 0;
+	pd_head = (pd_head + 1) % ROWS;
+	if (pd_count < ROWS)
+		pd_count++;
+}
+
+static void pd_glyph(u32 *fb, int col, int row, unsigned char c, u32 fg)
+{
+	const unsigned char *g = (const unsigned char *)font_vga_8x16.data + c * 16;
+	int x, y, sx, sy;
+
+	for (y = 0; y < 16; y++)
+		for (x = 0; x < 8; x++) {
+			u32 v = (g[y] & (0x80 >> x)) ? fg : 0xff000000;
+
+			for (sy = 0; sy < SCALE; sy++)
+				for (sx = 0; sx < SCALE; sx++)
+					fb[(row * 16 * SCALE + y * SCALE + sy) * 1080 +
+					   col * 8 * SCALE + x * SCALE + sx] = v;
+		}
+}
+
+void payton_dbg_panic_log(void)
+{
+	struct kmsg_dump_iter iter;
+	u32 *fb = (u32 *)__va(FB_PA);
+	size_t len;
+	int i, r, c;
+
+	if (!payton_dbg_lin)
+		return;
+	kmsg_dump_rewind(&iter);
+	while (kmsg_dump_get_line(&iter, false, pd_line, sizeof(pd_line) - 1, &len)) {
+		char *s = pd_line, *e;
+
+		pd_line[len] = 0;
+		/* drop the "[    1.234567] " timestamp */
+		if (s[0] == '[' && (e = strstr(s, "] ")))
+			s = e + 2;
+		len = strcspn(s, "\n");
+		do {
+			pd_push(s, min_t(int, len, COLS));
+			s += min_t(int, len, COLS);
+			len -= min_t(int, len, COLS);
+		} while (len > 0);
+	}
+	for (i = 0; i < 1080 * 1920; i++)
+		fb[i] = 0xff000000;
+	for (r = 0; r < pd_count; r++) {
+		const char *t = pd_rows[(pd_head - pd_count + r + ROWS) % ROWS];
+
+		for (c = 0; t[c] && c < COLS; c++)
+			pd_glyph(fb, c, r, t[c],
+				 strstr(t, "panic") || strstr(t, "Unable") ||
+				 strstr(t, "Internal error") ? 0xffff4040 : 0xffffffff);
+	}
+	dcache_clean_inval_poc((unsigned long)fb, (unsigned long)fb + 1080 * 1920 * 4);
+}

@@ -357,6 +357,7 @@ void panic(const char *fmt, ...)
 	if (!test_taint(TAINT_DIE) && oops_in_progress <= 1)
 		dump_stack();
 #endif
+	payton_dbg_panic_log();
 
 	/*
 	 * If kgdb is enabled, give it a chance to run before we stop all
