@@ -301,3 +301,31 @@ static int __init payton_reboot_init(void)
 	return 0;
 }
 late_initcall(payton_reboot_init);
+
+/*
+ * payton_reset_to_bootloader=1: make any reset (panic, watchdog...) land in
+ * the bootloader, as downstream's "reboot bootloader" does: the Motorola
+ * bootloader reads the IMEM restart reason. From there, Recovery Mode boots
+ * the stock kernel, which can read this kernel's pstore console.
+ */
+#define PAYTON_IMEM_RESTART_REASON	0x146bf65c
+#define PAYTON_RESTART_BOOTLOADER	0x77665500
+
+static bool payton_reset_to_bootloader;
+core_param(payton_reset_to_bootloader, payton_reset_to_bootloader, bool, 0644);
+
+static int __init payton_restart_reason_init(void)
+{
+	void __iomem *imem;
+
+	if (!payton_reset_to_bootloader)
+		return 0;
+	imem = ioremap(PAYTON_IMEM_RESTART_REASON, 4);
+	if (!imem)
+		return 0;
+	writel(PAYTON_RESTART_BOOTLOADER, imem);
+	iounmap(imem);
+	pr_info("payton: any reset now goes to the bootloader\n");
+	return 0;
+}
+arch_initcall(payton_restart_reason_init);
