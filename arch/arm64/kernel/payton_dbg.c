@@ -230,8 +230,8 @@ static DECLARE_DELAYED_WORK(payton_reboot_work, payton_reboot_fn);
  *   "PAYTONLOG" magic, u32 kmsg length, u32 ramoops length, kmsg, ramoops
  * Read back with: dd if=/dev/block/by-name/X of=log.bin bs=1M count=6
  */
-static char payton_dump_bdev[64];
-core_param_cb(payton_dump_bdev, &param_ops_string, payton_dump_bdev, 0644);
+static char *payton_dump_bdev;
+core_param(payton_dump_bdev, payton_dump_bdev, charp, 0644);
 
 static int payton_raw_dump(struct notifier_block *nb, unsigned long action, void *data)
 {
@@ -241,7 +241,7 @@ static int payton_raw_dump(struct notifier_block *nb, unsigned long action, void
 	u32 *hdr;
 	int ret;
 
-	if (!payton_dump_bdev[0])
+	if (!payton_dump_bdev || !payton_dump_bdev[0])
 		return NOTIFY_DONE;
 	buf = vmalloc(sz + PAYTON_RAMOOPS_SIZE + 64);
 	if (!buf)
