@@ -132,10 +132,70 @@ void payton_dbg_panic_log(void)
 static int payton_reboot_after;
 core_param(payton_reboot_after, payton_reboot_after, int, 0644);
 
+#include <linux/fs.h>
+#include <linux/fs_struct.h>
+#include <linux/sched/task.h>
+#include <linux/vmalloc.h>
+
+#define PAYTON_RAMOOPS_PA	0xaf000000UL
+#define PAYTON_RAMOOPS_SIZE	0xc0000
+
+static int payton_dump_file(const char *path, const void *buf, size_t len)
+{
+	struct file *f;
+	loff_t pos = 0;
+	ssize_t n;
+
+	struct task_struct *init;
+	struct path root;
+
+	/* kernel threads still sit in the initramfs: use init's root instead */
+	init = find_get_task_by_vpid(1);
+	if (!init)
+		return -ESRCH;
+	task_lock(init);
+	get_fs_root(init->fs, &root);
+	task_unlock(init);
+	put_task_struct(init);
+	f = file_open_root(&root, path + 1, O_WRONLY | O_CREAT | O_TRUNC | O_LARGEFILE, 0644);
+	path_put(&root);
+	if (IS_ERR(f))
+		return PTR_ERR(f);
+	n = kernel_write(f, buf, len, &pos);
+	vfs_fsync(f, 0);
+	filp_close(f, NULL);
+	return n < 0 ? n : 0;
+}
+
+/* Save this boot's logs where the recovery can read them, then reboot. */
 static void payton_reboot_fn(struct work_struct *w)
 {
-	pr_emerg("payton: payton_reboot_after=%d expired, rebooting to bootloader\n",
+	static const char * const dirs[] = { "/data", "/metadata" };
+	struct kmsg_dump_iter iter;
+	size_t sz = 4 << 20, len = 0;
+	char path[64];
+	char *buf;
+	int i, ret = -ENOMEM;
+
+	pr_emerg("payton: payton_reboot_after=%d expired, saving logs\n",
 		 payton_reboot_after);
+	buf = vmalloc(sz);
+	if (buf) {
+		kmsg_dump_rewind(&iter);
+		kmsg_dump_get_buffer(&iter, false, buf, sz, &len);
+	}
+	for (i = 0; buf && i < ARRAY_SIZE(dirs); i++) {
+		snprintf(path, sizeof(path), "%s/payton-kmsg.txt", dirs[i]);
+		ret = payton_dump_file(path, buf, len);
+		pr_emerg("payton: %s: %d (%zu bytes)\n", path, ret, len);
+		if (ret)
+			continue;
+		snprintf(path, sizeof(path), "%s/payton-ramoops.bin", dirs[i]);
+		ret = payton_dump_file(path, __va(PAYTON_RAMOOPS_PA), PAYTON_RAMOOPS_SIZE);
+		pr_emerg("payton: %s: %d\n", path, ret);
+		break;
+	}
+	vfree(buf);
 	kernel_restart("bootloader");
 }
 static DECLARE_DELAYED_WORK(payton_reboot_work, payton_reboot_fn);
