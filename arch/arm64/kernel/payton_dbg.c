@@ -24,8 +24,13 @@ void payton_dbg_linear(void)
 	payton_dbg_lin = payton_fb != NULL;
 }
 
+static bool payton_booted;
+
 void __ref payton_dbg(int stage, u32 color)
 {
+	if (stage >= 7)
+		payton_booted = true;
+
 	size_t off = (size_t)stage * STRIDE * 100;
 	u32 *p;
 	int i;
@@ -329,3 +334,32 @@ static int __init payton_restart_reason_init(void)
 	return 0;
 }
 arch_initcall(payton_restart_reason_init);
+
+/*
+ * Hang watchdog: a bus hang usually stalls only the CPU that made the access.
+ * If the kernel hasn't finished its initcalls 20 s after boot, keep drawing
+ * the tail of the log on the screen from another CPU.
+ */
+#include <linux/delay.h>
+#include <linux/kthread.h>
+
+static int payton_hang_wd(void *unused)
+{
+	msleep(20000);
+	while (!payton_booted && !kthread_should_stop()) {
+		pr_emerg("payton: still in initcalls, drawing the log\n");
+		payton_dbg_panic_log();
+		msleep(5000);
+		/* give up after ~45 s: panic, so the log reaches pstore */
+		if (ktime_get_boottime_seconds() > 45)
+			panic("payton: hung in initcalls");
+	}
+	return 0;
+}
+
+static int __init payton_hang_wd_init(void)
+{
+	kthread_run(payton_hang_wd, NULL, "payton_wd");
+	return 0;
+}
+early_initcall(payton_hang_wd_init);

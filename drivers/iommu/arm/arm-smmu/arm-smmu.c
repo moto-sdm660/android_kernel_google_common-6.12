@@ -2212,11 +2212,15 @@ static int arm_smmu_device_probe(struct platform_device *pdev)
 	}
 	smmu->num_clks = err;
 
+	dev_emerg(dev, "payton: smmu enabling %d clocks\n", smmu->num_clks);
 	err = clk_bulk_prepare_enable(smmu->num_clks, smmu->clks);
+	dev_emerg(dev, "payton: smmu clocks on (%d)\n", err);
 	if (err)
 		return err;
 
+	dev_emerg(dev, "payton: smmu reading ID registers\n");
 	err = arm_smmu_device_cfg_probe(smmu);
+	dev_emerg(dev, "payton: smmu ID registers read (%d)\n", err);
 	if (err)
 		return err;
 

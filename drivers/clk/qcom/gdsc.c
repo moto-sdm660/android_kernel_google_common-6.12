@@ -256,7 +256,19 @@ static void gdsc_retain_ff_on(struct gdsc *sc)
 	regmap_update_bits(sc->regmap, sc->gdscr, mask, mask);
 }
 
+static int __gdsc_enable(struct generic_pm_domain *domain);
+
 static int gdsc_enable(struct generic_pm_domain *domain)
+{
+	int ret;
+
+	pr_emerg("payton: gdsc %s: enabling\n", domain->name);
+	ret = __gdsc_enable(domain);
+	pr_emerg("payton: gdsc %s: enabled (%d)\n", domain->name, ret);
+	return ret;
+}
+
+static int __gdsc_enable(struct generic_pm_domain *domain)
 {
 	struct gdsc *sc = domain_to_gdsc(domain);
 	int ret;

@@ -333,6 +333,7 @@ static int gpucc_sdm660_probe(struct platform_device *pdev)
 	if (IS_ERR(regmap))
 		return PTR_ERR(regmap);
 
+	pr_emerg("payton: gpucc mapped, configuring PLLs\n");
 	/* 800MHz configuration for GPU PLL0 */
 	gpu_pll_config.l = 0x29;
 	gpu_pll_config.alpha_hi = 0xaa;
@@ -349,6 +350,7 @@ static int gpucc_sdm660_probe(struct platform_device *pdev)
 	 * BHS switch under GDSC control, as the downstream msm_gfx_ldo driver
 	 * does: otherwise GX never powers up and touching it hangs the bus.
 	 */
+	pr_emerg("payton: gpucc PLLs done, GFX LDO to BHS\n");
 	regmap_update_bits(regmap, GFX_LDO_PWRSWITCH_CTRL, LDO_CLAMP_IO, 0);
 	regmap_update_bits(regmap, GFX_LDO_PWRSWITCH_CTRL, LDO_UNDER_SW_CTRL,
 			   LDO_UNDER_SW_CTRL);
@@ -363,6 +365,7 @@ static int gpucc_sdm660_probe(struct platform_device *pdev)
 	 * (qcom,force-enable-root-clk downstream): keep its RCG root enabled.
 	 */
 	regmap_update_bits(regmap, GFX3D_CMD_RCGR, RCG_ROOT_EN, RCG_ROOT_EN);
+	pr_emerg("payton: gpucc LDO and root clock done, registering\n");
 
 	return qcom_cc_really_probe(&pdev->dev, &gpucc_sdm660_desc, regmap);
 }
