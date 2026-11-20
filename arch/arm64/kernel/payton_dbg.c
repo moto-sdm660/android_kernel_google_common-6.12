@@ -4,6 +4,7 @@
  * band n at row n * 100. White = reached, red = panic.
  */
 #include <linux/init.h>
+#include <linux/io.h>
 #include <linux/mm.h>
 #include <linux/payton_dbg.h>
 #include <asm/cacheflush.h>
@@ -14,27 +15,31 @@
 #define STRIDE	(1080 * 4)
 #define BAND	(STRIDE * 40)
 
+static u32 *payton_fb;	/* ioremap_wc of the whole splash, once vmalloc works */
 static bool payton_dbg_lin;
 
 void payton_dbg_linear(void)
 {
-	payton_dbg_lin = true;
+	payton_fb = ioremap_wc(FB_PA, 1080 * 1920 * 4);
+	payton_dbg_lin = payton_fb != NULL;
 }
 
 void __ref payton_dbg(int stage, u32 color)
 {
-	phys_addr_t pa = FB_PA + (phys_addr_t)stage * STRIDE * 100;
+	size_t off = (size_t)stage * STRIDE * 100;
 	u32 *p;
 	int i;
 
-	p = payton_dbg_lin ? (u32 *)__va(pa) : early_memremap(pa, BAND);
+	p = payton_dbg_lin ? (u32 *)((u8 *)payton_fb + off) :
+			     early_memremap(FB_PA + off, BAND);
 	if (!p)
 		return;
 	for (i = 0; i < BAND / 4; i++)
 		p[i] = color;
-	dcache_clean_inval_poc((unsigned long)p, (unsigned long)p + BAND);
-	if (!payton_dbg_lin)
+	if (!payton_dbg_lin) {
+		dcache_clean_inval_poc((unsigned long)p, (unsigned long)p + BAND);
 		early_memunmap(p, BAND);
+	}
 }
 
 /* On panic: the tail of the kernel log, drawn in 16x32 text over the splash */
@@ -82,7 +87,7 @@ static void pd_glyph(u32 *fb, int col, int row, unsigned char c, u32 fg)
 void payton_dbg_panic_log(void)
 {
 	struct kmsg_dump_iter iter;
-	u32 *fb = (u32 *)__va(FB_PA);
+	u32 *fb = payton_fb;
 	size_t len;
 	int i, r, c;
 
@@ -113,5 +118,4 @@ void payton_dbg_panic_log(void)
 				 strstr(t, "panic") || strstr(t, "Unable") ||
 				 strstr(t, "Internal error") ? 0xffff4040 : 0xffffffff);
 	}
-	dcache_clean_inval_poc((unsigned long)fb, (unsigned long)fb + 1080 * 1920 * 4);
 }

@@ -1134,6 +1134,7 @@ void start_kernel(void)
 
 	rcu_init();
 
+	payton_dbg_linear();
 	payton_dbg(4, 0xffffffff);
 	/* Trace events are available after this */
 	trace_init();

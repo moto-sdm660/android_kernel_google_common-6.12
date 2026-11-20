@@ -335,7 +335,6 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 	arm64_memblock_init();
 
 	paging_init();
-	payton_dbg_linear();
 	payton_dbg(3, 0xffffffff);
 
 	acpi_table_upgrade();
