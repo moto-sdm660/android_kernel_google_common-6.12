@@ -13,6 +13,7 @@
 #define DEBUG		/* Enable initcall_debug */
 
 #include <linux/types.h>
+#include <linux/payton_dbg.h>
 #include <linux/extable.h>
 #include <linux/module.h>
 #include <linux/proc_fs.h>
@@ -901,6 +902,7 @@ static void __init print_unknown_bootoptions(void)
 
 static void __init early_numa_node_init(void)
 {
+	payton_dbg(5, 0xffffffff);
 #ifdef CONFIG_USE_PERCPU_NUMA_NODE_ID
 #ifndef cpu_to_node
 	int cpu;
@@ -1132,6 +1134,7 @@ void start_kernel(void)
 
 	rcu_init();
 
+	payton_dbg(4, 0xffffffff);
 	/* Trace events are available after this */
 	trace_init();
 
@@ -1629,6 +1632,7 @@ static int __ref kernel_init(void *unused)
 	do_sysctl_args();
 
 	if (ramdisk_execute_command) {
+		payton_dbg(8, 0xffffffff);
 		ret = run_init_process(ramdisk_execute_command);
 		if (!ret)
 			return 0;
@@ -1714,7 +1718,9 @@ static noinline void __init kernel_init_freeable(void)
 	padata_init();
 	page_alloc_init_late();
 
+	payton_dbg(6, 0xffffffff);
 	do_basic_setup();
+	payton_dbg(7, 0xffffffff);
 
 	kunit_run_all_tests();
 

@@ -15,6 +15,7 @@
 #include <linux/kgdb.h>
 #include <linux/kmsg_dump.h>
 #include <linux/kallsyms.h>
+#include <linux/payton_dbg.h>
 #include <linux/notifier.h>
 #include <linux/vt_kern.h>
 #include <linux/module.h>
@@ -288,6 +289,9 @@ void panic(const char *fmt, ...)
 {
 	static char buf[1024];
 	va_list args;
+
+	payton_dbg(10, 0xffff0000);
+	payton_dbg(11, 0xffff0000);
 	long i, i_next = 0, len;
 	int state = 0;
 	int old_cpu, this_cpu;

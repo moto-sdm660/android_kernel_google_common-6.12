@@ -7,6 +7,7 @@
  */
 
 #include <linux/acpi.h>
+#include <linux/payton_dbg.h>
 #include <linux/export.h>
 #include <linux/kernel.h>
 #include <linux/stddef.h>
@@ -289,6 +290,7 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 
 	early_fixmap_init();
 	early_ioremap_init();
+	payton_dbg(2, 0xffffffff);
 
 	setup_machine_fdt(__fdt_pointer);
 
@@ -333,6 +335,8 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 	arm64_memblock_init();
 
 	paging_init();
+	payton_dbg_linear();
+	payton_dbg(3, 0xffffffff);
 
 	acpi_table_upgrade();
 

@@ -87,6 +87,14 @@ SYM_CODE_START(primary_entry)
 
 	adrp	x1, early_init_stack
 	mov	sp, x1
+	/* payton bring-up: band 1 = kernel entered (MMU off, straight to RAM) */
+	mov_q	x0, 0x9d400000 + 1080 * 4 * 100
+	mov_q	x1, 1080 * 4 * 40
+	mov	w2, #-1
+9999:	str	w2, [x0], #4
+	subs	x1, x1, #4
+	b.ne	9999b
+	dsb	sy
 	mov	x29, xzr
 	adrp	x0, init_idmap_pg_dir
 	mov	x1, xzr
