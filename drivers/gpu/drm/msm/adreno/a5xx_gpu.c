@@ -692,6 +692,7 @@ static int a5xx_zap_shader_init(struct msm_gpu *gpu)
 
 static int a5xx_hw_init(struct msm_gpu *gpu)
 {
+	pr_emerg("payton: a5xx: hw_init start\n");
 	struct adreno_gpu *adreno_gpu = to_adreno_gpu(gpu);
 	struct a5xx_gpu *a5xx_gpu = to_a5xx_gpu(adreno_gpu);
 	u32 hbb;
@@ -918,6 +919,7 @@ static int a5xx_hw_init(struct msm_gpu *gpu)
 		gpu_rmw(gpu, REG_A5XX_HLSQ_DBG_ECO_CNTL, BIT(18), 0);
 	}
 
+	pr_emerg("payton: a5xx: adreno_hw_init\n");
 	ret = adreno_hw_init(gpu);
 	if (ret)
 		return ret;
@@ -925,6 +927,7 @@ static int a5xx_hw_init(struct msm_gpu *gpu)
 	if (adreno_is_a530(adreno_gpu) || adreno_is_a540(adreno_gpu))
 		a5xx_gpmu_ucode_init(gpu);
 
+	pr_emerg("payton: a5xx: ucode_init\n");
 	gpu_write64(gpu, REG_A5XX_CP_ME_INSTR_BASE_LO, a5xx_gpu->pm4_iova);
 	gpu_write64(gpu, REG_A5XX_CP_PFP_INSTR_BASE_LO, a5xx_gpu->pfp_iova);
 
@@ -953,10 +956,12 @@ static int a5xx_hw_init(struct msm_gpu *gpu)
 
 	/* Clear ME_HALT to start the micro engine */
 	gpu_write(gpu, REG_A5XX_CP_PFP_ME_CNTL, 0);
+	pr_emerg("payton: a5xx: me_init\n");
 	ret = a5xx_me_init(gpu);
 	if (ret)
 		return ret;
 
+	pr_emerg("payton: a5xx: power_init\n");
 	ret = a5xx_power_init(gpu);
 	if (ret)
 		return ret;
@@ -982,6 +987,7 @@ static int a5xx_hw_init(struct msm_gpu *gpu)
 	 * guessed wrong then access to the RBBM_SECVID_TRUST_CNTL register will
 	 * be blocked and a permissions violation will soon follow.
 	 */
+	pr_emerg("payton: a5xx: zap_shader_init\n");
 	ret = a5xx_zap_shader_init(gpu);
 	if (!ret) {
 		OUT_PKT7(gpu->rb[0], CP_SET_SECURE_MODE, 1);

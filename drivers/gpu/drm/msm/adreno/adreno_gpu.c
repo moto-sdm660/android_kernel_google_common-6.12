@@ -112,6 +112,7 @@ static int zap_shader_load_mdt(struct msm_gpu *gpu, const char *fwname,
 		return PTR_ERR(fw);
 	}
 
+	pr_emerg("payton: zap: firmware loaded\n");
 	/* Figure out how much memory we need */
 	mem_size = qcom_mdt_get_size(fw);
 	if (mem_size < 0) {
@@ -158,7 +159,9 @@ static int zap_shader_load_mdt(struct msm_gpu *gpu, const char *fwname,
 		goto out;
 
 	/* Send the image to the secure world */
+	pr_emerg("payton: zap: pas_auth_and_reset\n");
 	ret = qcom_scm_pas_auth_and_reset(pasid);
+	pr_emerg("payton: zap: pas_auth_and_reset = %d\n", ret);
 
 	/*
 	 * If the scm call returns -EOPNOTSUPP we assume that this target
