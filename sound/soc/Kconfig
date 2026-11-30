@@ -131,5 +131,14 @@ source "sound/soc/sdw_utils/Kconfig"
 # generic frame-work
 source "sound/soc/generic/Kconfig"
 
+
+config SND_SOC_TECHPACK_SDM660
+	bool "msm-4.19 audio techpack for SDM660"
+	depends on ARCH_QCOM && SLIMBUS_MSM_LEGACY && QCOM_QMI_HELPERS && RPMSG
+	help
+	  Build the msm-4.19 audio techpack (APR, the QDSP6 AFE/ASM/ADM/voice
+	  services, the SDM660 machine driver...) into the kernel, configured
+	  by techpack/audio/config/sdm660auto.conf, for the Qualcomm audio HAL.
+
 endif	# SND_SOC
 
