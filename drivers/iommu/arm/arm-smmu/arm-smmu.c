@@ -30,6 +30,7 @@
 #include <linux/of.h>
 #include <linux/of_address.h>
 #include <linux/pci.h>
+#include <linux/payton_dbg.h>
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
 #include <linux/ratelimit.h>
@@ -1684,10 +1685,25 @@ static void arm_smmu_device_reset(struct arm_smmu_device *smmu)
 
 	/*
 	 * Reset stream mapping groups: Initial values mark all SMRn as
-	 * invalid and all S2CRn as bypass unless overridden.
+	 * invalid and all S2CRn as bypass unless overridden. Firmware entries
+	 * left matching our streams would send part of their transactions
+	 * through another context.
 	 */
-	for (i = 0; i < smmu->num_mapping_groups; ++i)
-		arm_smmu_write_sme(smmu, i);
+	if (!of_property_read_bool(smmu->dev->of_node, "qcom,skip-init")) {
+		for (i = 0; i < smmu->num_mapping_groups; ++i)
+			arm_smmu_write_sme(smmu, i);
+	} else {
+		/*
+		 * msm-4.19 left the stream mapping of a skip-init SMMU alone:
+		 * the other execution environments program their own groups.
+		 * Only put back the ones we attached (they are lost when the
+		 * SMMU's power domain collapses).
+		 */
+		for (i = 0; i < smmu->num_mapping_groups; ++i)
+			if (smmu->smrs && smmu->smrs[i].valid &&
+			    smmu->s2crs[i].count)
+				arm_smmu_write_sme(smmu, i);
+	}
 
 	/*
 	 * Qualcomm SMMUs whose context banks the firmware already set up, some
@@ -1698,8 +1714,19 @@ static void arm_smmu_device_reset(struct arm_smmu_device *smmu)
 		/* Make sure all context banks are disabled and clear CB_FSR  */
 		for (i = 0; i < smmu->num_context_banks; ++i) {
 			arm_smmu_write_context_bank(smmu, i);
-			arm_smmu_cb_write(smmu, i, ARM_SMMU_CB_FSR,
-					  ARM_SMMU_CB_FSR_FAULT);
+			arm_smmu_cb_write(smmu, i, ARM_SMMU_CB_FSR, ARM_SMMU_CB_FSR_FAULT);
+		}
+	} else {
+		/*
+		 * Still restore the banks we handed out ourselves: the SMMU
+		 * loses them when its power domain collapses, and resuming
+		 * would otherwise leave their clients without translation.
+		 */
+		for (i = 0; i < smmu->num_context_banks; ++i) {
+			if (!smmu->cbs[i].cfg)
+				continue;
+			arm_smmu_write_context_bank(smmu, i);
+			arm_smmu_cb_write(smmu, i, ARM_SMMU_CB_FSR, ARM_SMMU_CB_FSR_FAULT);
 		}
 	}
 
@@ -2219,7 +2246,9 @@ static int arm_smmu_device_probe(struct platform_device *pdev)
 		return err;
 
 	dev_emerg(dev, "payton: smmu reading ID registers\n");
+	payton_status(8, PAYTON_ST_YELLOW);	/* DEBUG: SMMU probe steps */
 	err = arm_smmu_device_cfg_probe(smmu);
+	payton_status(8, err ? PAYTON_ST_RED : PAYTON_ST_GREEN);
 	dev_emerg(dev, "payton: smmu ID registers read (%d)\n", err);
 	if (err)
 		return err;
@@ -2241,6 +2270,7 @@ static int arm_smmu_device_probe(struct platform_device *pdev)
 	else
 		global_fault = arm_smmu_global_fault;
 
+	payton_status(10, PAYTON_ST_YELLOW);
 	for (i = 0; i < global_irqs; i++) {
 		int irq = platform_get_irq(pdev, i);
 
@@ -2271,11 +2301,14 @@ static int arm_smmu_device_probe(struct platform_device *pdev)
 	}
 
 	platform_set_drvdata(pdev, smmu);
+	payton_status(10, PAYTON_ST_GREEN);
 
 	/* Check for RMRs and install bypass SMRs if any */
 	arm_smmu_rmr_install_bypass_smr(smmu);
 
+	payton_status(11, PAYTON_ST_YELLOW);
 	arm_smmu_device_reset(smmu);
+	payton_status(11, PAYTON_ST_GREEN);
 	arm_smmu_test_smr_masks(smmu);
 
 	/*
