@@ -4711,64 +4711,6 @@ static void icnss_aggre2_noc_clk_on(struct device *dev)
 		      clk_get_rate(clk));
 }
 
-/*
- * DEBUG (6.1 bring-up): read-only dump of the anoc2 SMMU as the firmware
- * left it: which stream IDs it matches and how their context banks are set.
- */
-#define ANOC2_SMMU_BASE		0x016c0000
-#define ANOC2_SMMU_SIZE		0x40000
-static void icnss_dump_anoc2_smmu(void)
-{
-	void __iomem *base = ioremap(ANOC2_SMMU_BASE, ANOC2_SMMU_SIZE);
-	u32 idr0, idr1, nsmr, ncb, pgshift, smr, s2cr;
-	void __iomem *cb_base;
-	int i;
-
-	if (!base)
-		return;
-	idr0 = readl_relaxed(base + 0x20);
-	idr1 = readl_relaxed(base + 0x24);
-	nsmr = idr0 & 0xff;
-	ncb = idr1 & 0xff;
-	pgshift = (idr1 & BIT(31)) ? 16 : 12;
-	cb_base = base + ANOC2_SMMU_SIZE / 2;
-	pr_info("anoc2: sCR0=%08x IDR0=%08x IDR1=%08x sGFSR=%08x SMRs=%u CBs=%u\n",
-		readl_relaxed(base), idr0, idr1, readl_relaxed(base + 0x48),
-		nsmr, ncb);
-	/* Which stream the last global fault came from (SID in sGFSYNR1) */
-	pr_info("anoc2: sGFSYNR0=%08x sGFSYNR1=%08x sGFSYNR2=%08x\n",
-		readl_relaxed(base + 0x50), readl_relaxed(base + 0x54),
-		readl_relaxed(base + 0x58));
-	for (i = 0; i < nsmr && i < 128; i++) {
-		u32 cbndx;
-
-		smr = readl_relaxed(base + 0x800 + 4 * i);
-		s2cr = readl_relaxed(base + 0xc00 + 4 * i);
-		if (!(smr & BIT(31)))
-			continue;
-		cbndx = s2cr & 0xff;
-		pr_info("anoc2: SMR%d id=%04x mask=%04x S2CR=%08x type=%u cb=%u",
-			i, smr & 0x7fff, (smr >> 16) & 0x7fff, s2cr,
-			(s2cr >> 16) & 3, cbndx);
-		if (((s2cr >> 16) & 3) == 0 && cbndx < ncb)
-			pr_cont(" CBAR=%08x SCTLR=%08x",
-				readl_relaxed(base + (1 << pgshift) + 4 * cbndx),
-				readl_relaxed(cb_base + (cbndx << pgshift)));
-		pr_cont("\n");
-	}
-	iounmap(base);
-}
-
-/* echo 1 > /sys/devices/platform/18800000.qcom,icnss/payton_anoc2_dump */
-static ssize_t payton_anoc2_dump_store(struct device *dev,
-				       struct device_attribute *attr,
-				       const char *buf, size_t count)
-{
-	icnss_dump_anoc2_smmu();
-	return count;
-}
-static DEVICE_ATTR_WO(payton_anoc2_dump);
-
 static int icnss_probe(struct platform_device *pdev)
 {
 	int ret = 0;
@@ -4814,7 +4756,6 @@ static int icnss_probe(struct platform_device *pdev)
 	icnss_read_device_configs(priv);
 
 	icnss_aggre2_noc_clk_on(&pdev->dev);
-	device_create_file(&pdev->dev, &dev_attr_payton_anoc2_dump);
 
 	ret = icnss_resource_parse(priv);
 	if (ret)
