@@ -5,4 +5,9 @@
 void payton_dbg(int stage, u32 color);
 void payton_dbg_linear(void);
 void payton_dbg_panic_log(void);
+/* status squares, top right, repainted every dump period */
+#define PAYTON_ST_YELLOW	0xffffd000
+#define PAYTON_ST_GREEN		0xff00c000
+#define PAYTON_ST_RED		0xffff0000
+void payton_status(int idx, u32 color);
 #endif

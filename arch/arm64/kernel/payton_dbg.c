@@ -215,8 +215,39 @@ static void payton_log_temps(void)
 	pr_info("payton: temps C:%s\n", n ? line : " (none)");
 }
 
+#define PAYTON_ST_MAX	12
+static u32 payton_st[PAYTON_ST_MAX];
+
+static void payton_status_paint(void)
+{
+	int i, x, y;
+
+	if (!payton_dbg_lin)
+		return;
+	for (i = 0; i < PAYTON_ST_MAX; i++) {
+		int x0 = 1080 - 90 * (i + 1);
+
+		if (!payton_st[i])
+			continue;
+		for (y = 10; y < 80; y++)
+			for (x = x0; x < x0 + 70; x++)
+				payton_fb[y * 1080 + x] = payton_st[i];
+	}
+}
+
+void payton_status(int idx, u32 color)
+{
+	if (idx < 0 || idx >= PAYTON_ST_MAX)
+		return;
+	payton_st[idx] = color;
+	pr_info("payton: status %d = %06x\n", idx, color & 0xffffff);
+	payton_status_paint();
+}
+EXPORT_SYMBOL_GPL(payton_status);
+
 static void payton_dump_fn(struct work_struct *w)
 {
+	payton_status_paint();
 	payton_log_temps();
 	payton_save_logs();
 	if (payton_dump_period > 0)
