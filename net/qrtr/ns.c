@@ -292,6 +292,10 @@ static struct qrtr_server *server_add(unsigned int service,
 
 	trace_qrtr_ns_server_add(srv->service, srv->instance,
 				 srv->node, srv->port);
+	/* DEBUG payton: which QMI services each node publishes */
+	pr_info("payton: qrtr service %u ver %u inst %u on node %u port %u\n",
+		srv->service, srv->instance & 0xff, srv->instance >> 8,
+		srv->node, srv->port);
 
 	return srv;
 
