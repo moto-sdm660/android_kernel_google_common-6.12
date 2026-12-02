@@ -222,10 +222,11 @@ struct vb2_ops *msm_vb2_get_q_ops(void)
 	return &msm_vb2_get_q_op;
 }
 
-static void *msm_vb2_dma_contig_get_userptr(struct device *alloc_ctx,
-	unsigned long vaddr, unsigned long size,
-	enum dma_data_direction dma_dir)
+static void *msm_vb2_dma_contig_get_userptr(struct vb2_buffer *vb, struct device *alloc_ctx,
+	unsigned long vaddr, unsigned long size)
 {
+	enum dma_data_direction dma_dir = vb->vb2_queue->dma_dir;
+
 	struct msm_vb2_private_data *priv;
 	priv = kzalloc(sizeof(*priv), GFP_KERNEL);
 	if (!priv)
@@ -238,7 +239,7 @@ static void *msm_vb2_dma_contig_get_userptr(struct device *alloc_ctx,
 
 static void msm_vb2_dma_contig_put_userptr(void *buf_priv)
 {
-	kzfree(buf_priv);
+	kfree_sensitive(buf_priv);
 }
 
 static struct vb2_mem_ops msm_vb2_get_q_mem_op = {

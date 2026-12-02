@@ -110,7 +110,7 @@ static long media_device_enum_entities(struct media_device *mdev, void *arg)
 	if (ent->name)
 		strscpy(entd->name, ent->name, sizeof(entd->name));
 	entd->type = ent->function;
-	entd->revision = 0;		/* Unused */
+	entd->revision = ent->revision;
 	entd->flags = ent->flags;
 	entd->group_id = ent->group_id;
 	entd->pads = ent->num_pads;

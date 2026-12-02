@@ -76,11 +76,28 @@
 #endif
 
 /* msm camera legacy kernel APIs */
+#include <linux/platform_device.h>
+#include <asm/cacheflush.h>
+#define dmac_flush_range(s, e)	dcache_clean_inval_poc((unsigned long)(s), (unsigned long)(e))
 #include <linux/gpio.h>
 #include <linux/gpio/consumer.h>
+static inline void gpio_free_array(const struct gpio *array, size_t num)
+{
+	while (num--)
+		gpio_free((array++)->gpio);
+}
 #include <linux/clk.h>
 #include <media/v4l2-dev.h>
 #define VFL_TYPE_GRABBER	VFL_TYPE_VIDEO
+#ifndef V4L2_PIX_FMT_SBGGR10DPCM6
+#define V4L2_PIX_FMT_SBGGR10DPCM6 v4l2_fourcc('b', 'B', 'A', '6')
+#define V4L2_PIX_FMT_SGBRG10DPCM6 v4l2_fourcc('b', 'G', 'A', '6')
+#define V4L2_PIX_FMT_SGRBG10DPCM6 v4l2_fourcc('B', 'D', '1', '6')
+#define V4L2_PIX_FMT_SRGGB10DPCM6 v4l2_fourcc('b', 'R', 'A', '6')
+#endif
+#define DOMAIN_ATTR_FAULT_MODEL_NO_STALL	0
+struct iommu_domain;
+static inline int iommu_domain_set_attr(struct iommu_domain *d, int attr, void *data) { return 0; }
 #define CLKFLAG_RETAIN_PERIPH		0
 #define CLKFLAG_NORETAIN_PERIPH		0
 #define CLKFLAG_RETAIN_MEM		0

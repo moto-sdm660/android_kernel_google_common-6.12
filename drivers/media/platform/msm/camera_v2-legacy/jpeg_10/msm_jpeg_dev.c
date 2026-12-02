@@ -231,7 +231,7 @@ static int msm_jpeg_init_dev(struct platform_device *pdev)
 
 	if (!msm_jpeg_device_p->msm_jpeg_class) {
 		msm_jpeg_device_p->msm_jpeg_class =
-				class_create(THIS_MODULE, devname);
+				class_create(devname);
 		if (IS_ERR(msm_jpeg_device_p->msm_jpeg_class)) {
 			rc = PTR_ERR(msm_jpeg_device_p->msm_jpeg_class);
 			JPEG_PR_ERR("%s: create device class failed\n",

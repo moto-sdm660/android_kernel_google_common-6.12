@@ -290,10 +290,11 @@ static struct vb2_ops msm_fd_vb2_q_ops = {
  * @size: Size of the buffer
  * @write: True if buffer will be used for writing the data.
  */
-static void *msm_fd_get_userptr(struct device *alloc_ctx,
-	unsigned long vaddr, unsigned long size,
-	enum dma_data_direction dma_dir)
+static void *msm_fd_get_userptr(struct vb2_buffer *vb, struct device *alloc_ctx,
+	unsigned long vaddr, unsigned long size)
 {
+	enum dma_data_direction dma_dir = vb->vb2_queue->dma_dir;
+
 	struct msm_fd_mem_pool *pool = (void *)alloc_ctx;
 	struct msm_fd_buf_handle *buf;
 	int ret;
@@ -308,7 +309,7 @@ static void *msm_fd_get_userptr(struct device *alloc_ctx,
 
 	return buf;
 error:
-	kzfree(buf);
+	kfree_sensitive(buf);
 	return ERR_PTR(-ENOMEM);
 }
 
@@ -323,7 +324,7 @@ static void msm_fd_put_userptr(void *buf_priv)
 
 	msm_fd_hw_unmap_buffer(buf_priv);
 
-	kzfree(buf_priv);
+	kfree_sensitive(buf_priv);
 }
 
 /* Videobuf2 memory callbacks. */
@@ -778,7 +779,7 @@ static int msm_fd_qbuf(struct file *file, void *fh,
 	struct fd_ctx *ctx = msm_fd_ctx_from_fh(fh);
 
 	mutex_lock(&ctx->lock);
-	ret = vb2_qbuf(&ctx->vb2_q, pb);
+	ret = vb2_qbuf(&ctx->vb2_q, NULL, pb);
 	mutex_unlock(&ctx->lock);
 	return ret;
 
@@ -1185,9 +1186,6 @@ static const struct v4l2_ioctl_ops fd_ioctl_ops = {
 	.vidioc_queryctrl         = msm_fd_guery_ctrl,
 	.vidioc_s_ctrl            = msm_fd_s_ctrl,
 	.vidioc_g_ctrl            = msm_fd_g_ctrl,
-	.vidioc_cropcap           = msm_fd_cropcap,
-	.vidioc_g_crop            = msm_fd_g_crop,
-	.vidioc_s_crop            = msm_fd_s_crop,
 	.vidioc_subscribe_event   = msm_fd_subscribe_event,
 	.vidioc_unsubscribe_event = msm_fd_unsubscribe_event,
 	.vidioc_default           = msm_fd_private_ioctl,

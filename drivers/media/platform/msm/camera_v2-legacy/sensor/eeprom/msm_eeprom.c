@@ -1377,7 +1377,7 @@ static int msm_eeprom_spi_probe(struct spi_device *spi)
 	spi_setup(spi);
 
 	irq = spi->irq;
-	cs = spi->chip_select;
+	cs = spi_get_chipselect(spi, 0);
 	cpha = (spi->mode & SPI_CPHA) ? 1 : 0;
 	cpol = (spi->mode & SPI_CPOL) ? 1 : 0;
 	cs_high = (spi->mode & SPI_CS_HIGH) ? 1 : 0;

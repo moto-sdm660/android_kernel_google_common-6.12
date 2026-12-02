@@ -1,5 +1,6 @@
 subdir-ccflags-y += -include $(srctree)/techpack/audio/include/linux/audio_k612_compat.h -Wno-error
 subdir-ccflags-y += -I$(srctree)/drivers/misc/qseecom
+subdir-ccflags-y += -I$(srctree)/drivers/media/platform/msm/camera_v2-legacy/pproc/cpp
 subdir-ccflags-y += -I$(srctree)/drivers/media/platform/msm/camera_v2-legacy/msm_buf_mgr
 subdir-ccflags-y += -I$(srctree)/drivers/media/platform/msm/camera_v2-legacy/sensor/io
 subdir-ccflags-y += -I$(srctree)/drivers/media/platform/msm/camera_v2-legacy/sensor/cci

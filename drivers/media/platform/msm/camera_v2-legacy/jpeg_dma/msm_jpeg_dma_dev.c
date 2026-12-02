@@ -420,10 +420,11 @@ static struct vb2_ops msm_jpegdma_vb2_q_ops = {
  * @size: Size of the buffer
  * @write: True if buffer will be used for writing the data.
  */
-static void *msm_jpegdma_get_userptr(struct device *alloc_ctx,
-	unsigned long vaddr, unsigned long size,
-	enum dma_data_direction dma_dir)
+static void *msm_jpegdma_get_userptr(struct vb2_buffer *vb, struct device *alloc_ctx,
+	unsigned long vaddr, unsigned long size)
 {
+	enum dma_data_direction dma_dir = vb->vb2_queue->dma_dir;
+
 	struct msm_jpegdma_device *dma = (void *)alloc_ctx;
 	struct msm_jpegdma_buf_handle *buf;
 	struct msm_jpeg_dma_buff __user *up_buff;
@@ -432,14 +433,14 @@ static void *msm_jpegdma_get_userptr(struct device *alloc_ctx,
 
 	msm_jpegdma_cast_long_to_buff_ptr(vaddr, &up_buff);
 
-	if (!access_ok(VERIFY_READ, up_buff,
+	if (!access_ok(up_buff,
 		sizeof(struct msm_jpeg_dma_buff)) ||
 		get_user(kp_buff.fd, &up_buff->fd)) {
 		dev_err(dma->dev, "Error getting user data\n");
 		return ERR_PTR(-ENOMEM);
 	}
 
-	if (!access_ok(VERIFY_WRITE, up_buff,
+	if (!access_ok(up_buff,
 		sizeof(struct msm_jpeg_dma_buff)) ||
 		put_user(kp_buff.fd, &up_buff->fd)) {
 		dev_err(dma->dev, "Error putting user data\n");
@@ -456,7 +457,7 @@ static void *msm_jpegdma_get_userptr(struct device *alloc_ctx,
 
 	return buf;
 error:
-	kzfree(buf);
+	kfree_sensitive(buf);
 	return ERR_PTR(-ENOMEM);
 }
 
@@ -471,7 +472,7 @@ static void msm_jpegdma_put_userptr(void *buf_priv)
 
 	msm_jpegdma_hw_unmap_buffer(buf_priv);
 
-	kzfree(buf_priv);
+	kfree_sensitive(buf_priv);
 }
 
 /* Videobuf2 memory callbacks. */
@@ -841,7 +842,7 @@ static int msm_jpegdma_qbuf(struct file *file, void *fh,
 
 	msm_jpegdma_cast_long_to_buff_ptr(buf->m.userptr, &up_buff);
 	mutex_lock(&ctx->lock);
-	if (!access_ok(VERIFY_READ, up_buff,
+	if (!access_ok(up_buff,
 		sizeof(struct msm_jpeg_dma_buff)) ||
 		get_user(kp_buff.fd, &up_buff->fd) ||
 		get_user(kp_buff.offset, &up_buff->offset)) {
@@ -850,7 +851,7 @@ static int msm_jpegdma_qbuf(struct file *file, void *fh,
 		return -EFAULT;
 	}
 
-	if (!access_ok(VERIFY_WRITE, up_buff,
+	if (!access_ok(up_buff,
 		sizeof(struct msm_jpeg_dma_buff)) ||
 		put_user(kp_buff.fd, &up_buff->fd) ||
 		put_user(kp_buff.offset, &up_buff->offset)) {
@@ -1143,9 +1144,6 @@ static const struct v4l2_ioctl_ops fd_ioctl_ops = {
 	.vidioc_dqbuf             = msm_jpegdma_dqbuf,
 	.vidioc_streamon          = msm_jpegdma_streamon,
 	.vidioc_streamoff         = msm_jpegdma_streamoff,
-	.vidioc_cropcap           = msm_jpegdma_cropcap,
-	.vidioc_g_crop            = msm_jpegdma_g_crop,
-	.vidioc_s_crop            = msm_jpegdma_s_crop,
 	.vidioc_g_parm            = msm_jpegdma_g_parm,
 	.vidioc_s_parm            = msm_jpegdma_s_parm,
 	.vidioc_g_ctrl            = msm_jpegdma_g_ctrl,

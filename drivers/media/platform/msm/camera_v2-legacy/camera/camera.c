@@ -262,7 +262,7 @@ static int camera_v4l2_qbuf(struct file *filep, void *fh,
 	if (WARN_ON(!session))
 		return -EIO;
 	mutex_lock(&sp->lock);
-	ret = vb2_qbuf(&sp->vb2_q, pb);
+	ret = vb2_qbuf(&sp->vb2_q, NULL, pb);
 	mutex_unlock(&sp->lock);
 	return ret;
 }
@@ -521,8 +521,6 @@ static long camera_v4l2_vidioc_private_ioctl(struct file *filep, void *fh,
 
 static const struct v4l2_ioctl_ops camera_v4l2_ioctl_ops = {
 	.vidioc_querycap = camera_v4l2_querycap,
-	.vidioc_s_crop = camera_v4l2_s_crop,
-	.vidioc_g_crop = camera_v4l2_g_crop,
 	.vidioc_queryctrl = camera_v4l2_queryctrl,
 	.vidioc_g_ctrl = camera_v4l2_g_ctrl,
 	.vidioc_s_ctrl = camera_v4l2_s_ctrl,
@@ -584,7 +582,7 @@ static int camera_v4l2_fh_release(struct file *filep)
 	}
 
 	mutex_destroy(&sp->lock);
-	kzfree(sp);
+	kfree_sensitive(sp);
 	return 0;
 }
 
@@ -604,7 +602,7 @@ static int camera_v4l2_vb2_q_init(struct file *filep)
 	}
 	q->lock = kzalloc(sizeof(struct mutex), GFP_KERNEL);
 	if (!q->lock) {
-		kzfree(q->drv_priv);
+		kfree_sensitive(q->drv_priv);
 		return -ENOMEM;
 	}
 	mutex_init(q->lock);
@@ -624,11 +622,11 @@ static void camera_v4l2_vb2_q_release(struct file *filep)
 {
 	struct camera_v4l2_private *sp = filep->private_data;
 
-	kzfree(sp->vb2_q.drv_priv);
+	kfree_sensitive(sp->vb2_q.drv_priv);
 	mutex_lock(&sp->lock);
 	vb2_queue_release(&sp->vb2_q);
 	mutex_destroy(sp->vb2_q.lock);
-	kzfree(sp->vb2_q.lock);
+	kfree_sensitive(sp->vb2_q.lock);
 	mutex_unlock(&sp->lock);
 }
 
@@ -965,14 +963,14 @@ register_fail:
 entity_fail:
 	media_device_unregister(v4l2_dev->mdev);
 media_fail:
-	kzfree(v4l2_dev->mdev);
+	kfree_sensitive(v4l2_dev->mdev);
 mdev_fail:
 #endif
-	kzfree(v4l2_dev);
+	kfree_sensitive(v4l2_dev);
 v4l2_fail:
 	video_device_release(pvdev->vdev);
 video_fail:
-	kzfree(pvdev);
+	kfree_sensitive(pvdev);
 init_end:
 	return rc;
 }

@@ -70,7 +70,7 @@ enum msm_ispif_csid {
 	CSID1,
 	CSID2,
 	CSID3,
-	CSID_MAX
+	CSID_MAX_ISPIF
 };
 
 enum msm_ispif_pixel_odd_even {

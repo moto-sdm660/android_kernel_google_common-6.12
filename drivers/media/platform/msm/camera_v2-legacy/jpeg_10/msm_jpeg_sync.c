@@ -26,6 +26,35 @@
 #include "msm_jpeg_common.h"
 #include "cam_hw_ops.h"
 
+/*
+ * msm-4.19 called the user-pointer ioctl handlers with kernel structures
+ * under set_fs(KERNEL_DS) for the 32-bit ioctls; set_fs() is gone, so the
+ * copy helpers of this file read/write the kernel buffer while the calling
+ * task is inside a jpeg_kmode_begin()/jpeg_kmode_end() section.
+ */
+static DEFINE_MUTEX(jpeg_kmode_lock);
+static struct task_struct *jpeg_kmode_task;
+#define jpeg_kmode_begin() do { mutex_lock(&jpeg_kmode_lock); jpeg_kmode_task = current; } while (0)
+#define jpeg_kmode_end() do { jpeg_kmode_task = NULL; mutex_unlock(&jpeg_kmode_lock); } while (0)
+static inline unsigned long jpeg_copy_from_user(void *to, const void __user *from, unsigned long n)
+{
+	if (jpeg_kmode_task == current) {
+		memcpy(to, (const void __force *)from, n);
+		return 0;
+	}
+	return copy_from_user(to, from, n);
+}
+static inline unsigned long jpeg_copy_to_user(void __user *to, const void *from, unsigned long n)
+{
+	if (jpeg_kmode_task == current) {
+		memcpy((void __force *)to, from, n);
+		return 0;
+	}
+	return copy_to_user(to, from, n);
+}
+#define copy_from_user jpeg_copy_from_user
+#define copy_to_user jpeg_copy_to_user
+
 #define JPEG_REG_SIZE 0x308
 #define JPEG_DEV_CNT 4
 #define JPEG_DEC_ID 2
@@ -1263,9 +1292,6 @@ long __msm_jpeg_compat_ioctl(struct msm_jpeg_device *pgmn_dev,
 	int rc = 0;
 	struct msm_jpeg_ctrl_cmd *pctrl_cmd = NULL, ctrl_cmd;
 	struct msm_jpeg_buf jpeg_buf;
-	mm_segment_t old_fs;
-
-	old_fs = get_fs();
 
 	switch (cmd) {
 	case MSM_JPEG_IOCTL_GET_HW_VERSION:
@@ -1287,9 +1313,9 @@ long __msm_jpeg_compat_ioctl(struct msm_jpeg_device *pgmn_dev,
 		if (rc < 0)
 			break;
 
-		set_fs(KERNEL_DS);
+		jpeg_kmode_begin();
 		rc = msm_jpeg_ioctl_reset(pgmn_dev, (void __user *) &ctrl_cmd);
-		set_fs(old_fs);
+		jpeg_kmode_end();
 		kfree(pctrl_cmd);
 		break;
 
@@ -1322,10 +1348,10 @@ long __msm_jpeg_compat_ioctl(struct msm_jpeg_device *pgmn_dev,
 		rc = msm_jpeg_get_jpeg_buf32(&jpeg_buf, (void __user *) arg);
 		if (rc < 0)
 			break;
-		set_fs(KERNEL_DS);
+		jpeg_kmode_begin();
 		rc = msm_jpeg_input_buf_enqueue(pgmn_dev,
 			(void __user *) &jpeg_buf);
-		set_fs(old_fs);
+		jpeg_kmode_end();
 		break;
 
 	case MSM_JPEG_IOCTL_INPUT_GET:
@@ -1333,9 +1359,9 @@ long __msm_jpeg_compat_ioctl(struct msm_jpeg_device *pgmn_dev,
 		break;
 
 	case MSM_JPEG_IOCTL_INPUT_GET32:
-		set_fs(KERNEL_DS);
+		jpeg_kmode_begin();
 		rc = msm_jpeg_input_get(pgmn_dev, (void __user *) &jpeg_buf);
-		set_fs(old_fs);
+		jpeg_kmode_end();
 		if (rc < 0)
 			break;
 		rc = msm_jpeg_put_jpeg_buf32(&jpeg_buf, (void __user *) arg);
@@ -1355,10 +1381,10 @@ long __msm_jpeg_compat_ioctl(struct msm_jpeg_device *pgmn_dev,
 		rc = msm_jpeg_get_jpeg_buf32(&jpeg_buf, (void __user *) arg);
 		if (rc < 0)
 			break;
-		set_fs(KERNEL_DS);
+		jpeg_kmode_begin();
 		rc = msm_jpeg_output_buf_enqueue(pgmn_dev,
 			(void __user *) &jpeg_buf);
-		set_fs(old_fs);
+		jpeg_kmode_end();
 		break;
 
 	case MSM_JPEG_IOCTL_OUTPUT_GET:
@@ -1366,9 +1392,9 @@ long __msm_jpeg_compat_ioctl(struct msm_jpeg_device *pgmn_dev,
 		break;
 
 	case MSM_JPEG_IOCTL_OUTPUT_GET32:
-		set_fs(KERNEL_DS);
+		jpeg_kmode_begin();
 		rc = msm_jpeg_output_get(pgmn_dev, (void __user *) &jpeg_buf);
-		set_fs(old_fs);
+		jpeg_kmode_end();
 		if (rc < 0)
 			break;
 		rc = msm_jpeg_put_jpeg_buf32(&jpeg_buf, (void __user *) arg);
@@ -1383,9 +1409,9 @@ long __msm_jpeg_compat_ioctl(struct msm_jpeg_device *pgmn_dev,
 		break;
 
 	case MSM_JPEG_IOCTL_EVT_GET32:
-		set_fs(KERNEL_DS);
+		jpeg_kmode_begin();
 		rc = msm_jpeg_evt_get(pgmn_dev, (void __user *) &ctrl_cmd);
-		set_fs(old_fs);
+		jpeg_kmode_end();
 		if (rc < 0)
 			break;
 		msm_jpeg_put_ctrl_cmd32(&ctrl_cmd, (void __user *) arg);

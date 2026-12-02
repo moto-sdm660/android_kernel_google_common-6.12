@@ -13,6 +13,23 @@
 
 #include "msm_generic_buf_mgr.h"
 
+#include <linux/iosys-map.h>
+static inline void *cam_dma_buf_vmap(struct dma_buf *buf)
+{
+	struct iosys_map map;
+
+	if (dma_buf_vmap(buf, &map))
+		return NULL;
+	return map.vaddr;
+}
+
+static inline void cam_dma_buf_vunmap(struct dma_buf *buf, void *vaddr)
+{
+	struct iosys_map map = IOSYS_MAP_INIT_VADDR(vaddr);
+
+	dma_buf_vunmap(buf, &map);
+}
+
 static struct msm_buf_mngr_device *msm_buf_mngr_dev;
 
 struct v4l2_subdev *msm_buf_mngr_get_subdev(void)
@@ -282,7 +299,7 @@ static void msm_buf_mngr_contq_listdel(struct msm_buf_mngr_device *dev,
 		(cont_bufs->strid == stream)) {
 			if (cnt && unmap) {
 				/* dma_buf_vunmap ignored vaddr(2nd argument) */
-				dma_buf_vunmap(cont_bufs->dmabuf,
+				cam_dma_buf_vunmap(cont_bufs->dmabuf,
 					cont_bufs->paddr);
 				rc = dma_buf_end_cpu_access(cont_bufs->dmabuf,
 					DMA_BIDIRECTIONAL);
@@ -413,7 +430,7 @@ static int msm_buf_mngr_handle_cont_cmd(struct msm_buf_mngr_device *dev,
 			pr_err("dma begin access failed rc=%d\n", rc);
 			return rc;
 		}
-		iaddr = dma_buf_vmap(dmabuf);
+		iaddr = cam_dma_buf_vmap(dmabuf);
 		if (IS_ERR_OR_NULL(iaddr)) {
 			pr_err("dma_buf_vmap failed\n");
 			rc = -EINVAL;
@@ -467,7 +484,7 @@ free_list:
 		}
 	}
 	// ion_unmap_kernel(dev->ion_client, ion_handle);
-	dma_buf_vunmap(dmabuf, iaddr);
+	cam_dma_buf_vunmap(dmabuf, iaddr);
 	rc = dma_buf_end_cpu_access(dmabuf, DMA_BIDIRECTIONAL);
 	if (rc) {
 		pr_err("Failed in end cpu access, dmabuf=%pK\n", dmabuf);

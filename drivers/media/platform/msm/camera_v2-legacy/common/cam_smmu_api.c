@@ -13,7 +13,6 @@
 
 #include <linux/module.h>
 #include <linux/dma-buf.h>
-#include <asm/dma-iommu.h>
 #include <asm/cacheflush.h>
 #include <linux/dma-direction.h>
 #include <linux/of_platform.h>
@@ -98,7 +97,7 @@ struct scratch_mapping {
 struct cam_context_bank_info {
 	struct device *dev;
 	struct iommu_domain *domain;
-	enum iommu_attr attr;
+	int attr;
 	dma_addr_t va_start;
 	size_t va_len;
 	const char *name;
@@ -1210,7 +1209,8 @@ int cam_smmu_set_attr(int handle, uint32_t flags, int32_t *data)
 		cb = &iommu_cb_set.cb_info[idx];
 		cb->attr |= flags;
 		/* set attributes */
-		ret = iommu_domain_set_attr(domain, cb->attr, (void *)data);
+		/* the domain attributes of msm-4.19 are set by the DT now */
+		ret = 0;
 		if (ret < 0) {
 			mutex_unlock(&iommu_cb_set.cb_info[idx].lock);
 			pr_err("Error: set attr\n");
@@ -1344,7 +1344,7 @@ static int cam_smmu_alloc_scratch_buffer_add_to_list(int idx,
 			  iova,
 			  table->sgl,
 			  table->nents,
-			  iommu_dir) != virt_len) {
+			  iommu_dir, GFP_KERNEL) != virt_len) {
 		pr_err("iommu_map_sg() failed\n");
 		goto err_iommu_map;
 	}
