@@ -89,6 +89,87 @@ static void pd_glyph(u32 *fb, int col, int row, unsigned char c, u32 fg)
 		}
 }
 
+/*
+ * A printk console that draws straight on the bootloader's framebuffer: no
+ * fbcon, no DRM, nothing that can take the screen over. Each new line goes
+ * to the next text row, wrapping at the bottom; ">" marks the next row, so
+ * the newest line is the one right above it.
+ */
+#include <linux/console.h>
+
+static bool payton_con_off;
+static int pc_row, pc_col;
+static char pc_cur[COLS + 1];
+
+static void pc_clear_row(int row)
+{
+	u32 *p = payton_fb + (size_t)row * 16 * SCALE * 1080;
+	int i;
+
+	for (i = 0; i < 16 * SCALE * 1080; i++)
+		p[i] = 0xff000000;
+}
+
+static void pc_flush_line(void)
+{
+	u32 fg = 0xffffffff;
+	int c;
+
+	pc_cur[pc_col] = 0;
+	if (strstr(pc_cur, "BRING-UP") || strstr(pc_cur, "panic") ||
+	    strstr(pc_cur, "Unable") || strstr(pc_cur, "Internal error") ||
+	    strstr(pc_cur, "BUG"))
+		fg = 0xffff4040;
+	else if (strstr(pc_cur, "failed") || strstr(pc_cur, "error"))
+		fg = 0xffffd000;
+
+	pc_clear_row(pc_row);
+	for (c = 0; c < pc_col; c++)
+		pd_glyph(payton_fb, c, pc_row, pc_cur[c], fg);
+	pc_row = (pc_row + 1) % ROWS;
+	pc_clear_row(pc_row);
+	pd_glyph(payton_fb, 0, pc_row, '>', 0xff00c000);
+	pc_col = 0;
+}
+
+static void payton_con_write(struct console *con, const char *s, unsigned int n)
+{
+	if (!payton_dbg_lin || payton_con_off)
+		return;
+	while (n--) {
+		unsigned char ch = *s++;
+
+		if (ch == '\n') {
+			pc_flush_line();
+			continue;
+		}
+		if (ch == '\t')
+			ch = ' ';
+		if (ch < 32 || ch > 126)
+			continue;
+		pc_cur[pc_col++] = ch;
+		if (pc_col >= COLS)
+			pc_flush_line();
+	}
+}
+
+static struct console payton_con = {
+	.name	= "paytonfb",
+	.write	= payton_con_write,
+	.flags	= CON_PRINTBUFFER | CON_ENABLED,
+	.index	= -1,
+};
+
+static int __init payton_con_init(void)
+{
+	if (!payton_dbg_lin)
+		return 0;
+	pc_clear_row(0);
+	register_console(&payton_con);
+	return 0;
+}
+early_initcall(payton_con_init);
+
 void payton_dbg_panic_log(void)
 {
 	struct kmsg_dump_iter iter;
@@ -98,6 +179,7 @@ void payton_dbg_panic_log(void)
 
 	if (!payton_dbg_lin)
 		return;
+	payton_con_off = true;	/* the panic screen is drawn once, whole */
 	kmsg_dump_rewind(&iter);
 	while (kmsg_dump_get_line(&iter, false, pd_line, sizeof(pd_line) - 1, &len)) {
 		char *s = pd_line, *e;
