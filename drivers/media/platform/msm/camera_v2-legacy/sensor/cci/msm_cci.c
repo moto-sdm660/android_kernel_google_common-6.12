@@ -2178,6 +2178,7 @@ cci_invalid_vreg_data:
 cci_release_mem:
 	msm_camera_put_reg_base(pdev, new_cci_dev->base, "cci", true);
 cci_no_resource:
+	msm_sd_unregister(&new_cci_dev->msm_sd);
 	kfree(new_cci_dev);
 	return rc;
 }

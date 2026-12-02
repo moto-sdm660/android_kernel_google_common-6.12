@@ -1214,6 +1214,7 @@ csid_invalid_irq:
 csid_invalid_vreg_data:
 	kfree(new_csid_dev->csid_vreg);
 csid_no_resource:
+	msm_sd_unregister(&new_csid_dev->msm_sd);
 	mutex_destroy(&new_csid_dev->mutex);
 	kfree(new_csid_dev->ctrl_reg);
 	kfree(new_csid_dev);

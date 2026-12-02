@@ -1896,6 +1896,8 @@ csiphy_no_irq_resource:
 	}
 	msm_camera_put_reg_base(pdev, new_csiphy_dev->base, "csiphy", true);
 csiphy_no_resource:
+	/* registered at the top of the probe: leaving it would leave a dangling entity */
+	msm_sd_unregister(&new_csiphy_dev->msm_sd);
 	mutex_destroy(&new_csiphy_dev->mutex);
 	kfree(new_csiphy_dev->ctrl_reg);
 	kfree(new_csiphy_dev);

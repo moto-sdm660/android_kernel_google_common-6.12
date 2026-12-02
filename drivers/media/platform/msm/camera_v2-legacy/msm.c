@@ -432,6 +432,12 @@ int msm_sd_unregister(struct msm_sd_subdev *msm_subdev)
 		return -EINVAL;
 
 	v4l2_device_unregister_subdev(&msm_subdev->sd);
+
+	/* a failed probe frees the subdev: it must not stay on the ordered list */
+	mutex_lock(&ordered_sd_mtx);
+	if (msm_subdev->list.next && !list_empty(&msm_subdev->list))
+		list_del_init(&msm_subdev->list);
+	mutex_unlock(&ordered_sd_mtx);
 	return 0;
 }
 EXPORT_SYMBOL(msm_sd_unregister);
