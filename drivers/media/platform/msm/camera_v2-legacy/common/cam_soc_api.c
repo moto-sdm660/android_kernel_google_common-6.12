@@ -774,25 +774,27 @@ struct resource *msm_camera_get_irq(struct platform_device *pdev,
 	{
 		struct resource *r = platform_get_resource_byname(pdev,
 						IORESOURCE_IRQ, irq_name);
-		int i, n = 0;
-		char nm[96] = "";
+		int virq;
 
-		if (r || (strcmp(irq_name, "vfe") && strcmp(irq_name, "cpp")))
+		if (r)
 			return r;
-		/* BRING-UP: why is there no IRQ resource? */
-		for (i = 0; i < pdev->num_resources; i++) {
-			if (resource_type(&pdev->resource[i]) != IORESOURCE_IRQ)
-				continue;
-			n++;
-			snprintf(nm + strlen(nm), sizeof(nm) - strlen(nm), "%s=%lld ",
-				 pdev->resource[i].name ? pdev->resource[i].name : "?",
-				 (long long)pdev->resource[i].start);
-		}
-		panic("BRING-UP get_irq(%s) on %s: of_irq_get_byname=%d platform_get_irq_byname=%d nres=%u nirq=%d [%s]",
-		      irq_name, dev_name(&pdev->dev),
-		      of_irq_get_byname(pdev->dev.of_node, irq_name),
-		      platform_get_irq_byname_optional(pdev, irq_name),
-		      pdev->num_resources, n, nm);
+
+		/*
+		 * Current kernels resolve the DT interrupts on demand and do
+		 * not always put them in pdev->resource[]: build the resource
+		 * the legacy callers (irq->start) expect from the DT.
+		 */
+		virq = of_irq_get_byname(pdev->dev.of_node, irq_name);
+		if (virq <= 0)
+			return NULL;
+		r = devm_kzalloc(&pdev->dev, sizeof(*r), GFP_KERNEL);
+		if (!r)
+			return NULL;
+		r->start = virq;
+		r->end = virq;
+		r->flags = IORESOURCE_IRQ;
+		r->name = irq_name;
+		return r;
 	}
 }
 EXPORT_SYMBOL(msm_camera_get_irq);
