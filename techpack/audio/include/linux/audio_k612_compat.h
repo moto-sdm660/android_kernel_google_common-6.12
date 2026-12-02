@@ -62,6 +62,19 @@
 #define PCM_RUNTIME_CHECK(sub) snd_BUG_ON(!(sub) || !(sub)->runtime)
 #endif
 
+/* msm-4.x DMA attributes that have no equivalent: ignored */
+#ifndef DMA_ATTR_FORCE_NON_COHERENT_COMPAT
+#define DMA_ATTR_FORCE_NON_COHERENT_COMPAT
+#ifndef DMA_ATTR_EXEC_MAPPING
+#define DMA_ATTR_EXEC_MAPPING		0
+#endif
+#define DMA_ATTR_FORCE_NON_COHERENT	0
+#define DMA_ATTR_DELAYED_UNMAP		0
+#define DMA_ATTR_SKIP_ZEROING		0
+#define DMA_ATTR_IOMMU_USE_UPSTREAM_HINT	0
+#define DMA_ATTR_FORCE_COHERENT		0
+#endif
+
 /* msm-4.x subsystem API, see soc/subsys_compat.c */
 void *subsystem_get(const char *name);
 void *subsystem_get_with_fwname(const char *name, const char *fw_name);
