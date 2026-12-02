@@ -1721,3 +1721,14 @@ config REGULATOR_QCOM_LABIBB
 	  for LCD display panel.
 
 endif
+
+config REGULATOR_MEM_ACC
+	tristate "QTI Memory accelerator regulator driver"
+
+config REGULATOR_CPR3
+	bool "CPR3 regulator core support"
+
+config REGULATOR_CPRH_KBSS
+	bool "CPRH regulator for KBSS"
+	depends on OF
+	select REGULATOR_CPR3
