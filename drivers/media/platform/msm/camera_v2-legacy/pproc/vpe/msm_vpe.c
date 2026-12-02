@@ -1644,19 +1644,19 @@ err_free_vpe_dev:
 	return rc;
 }
 
-static int vpe_device_remove(struct platform_device *dev)
+static void vpe_device_remove(struct platform_device *dev)
 {
 	struct v4l2_subdev *sd = platform_get_drvdata(dev);
 	struct vpe_device  *vpe_dev;
 	if (!sd) {
 		pr_err("%s: Subdevice is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	vpe_dev = (struct vpe_device *)v4l2_get_subdevdata(sd);
 	if (!vpe_dev) {
 		pr_err("%s: vpe device is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	iommu_detach_device(vpe_dev->domain, vpe_dev->iommu_ctx_dst);
@@ -1665,7 +1665,7 @@ static int vpe_device_remove(struct platform_device *dev)
 	release_mem_region(vpe_dev->mem->start, resource_size(vpe_dev->mem));
 	mutex_destroy(&vpe_dev->mutex);
 	kfree(vpe_dev);
-	return 0;
+	return;
 }
 
 static struct platform_driver vpe_driver = {

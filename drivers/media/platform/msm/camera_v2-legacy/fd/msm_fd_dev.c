@@ -1437,14 +1437,14 @@ error_mem_resources:
  * fd_device_remove - Fd device remove method.
  * @pdev: Pointer fd platform device.
  */
-static int fd_device_remove(struct platform_device *pdev)
+static void fd_device_remove(struct platform_device *pdev)
 {
 	struct msm_fd_device *fd;
 
 	fd = platform_get_drvdata(pdev);
 	if (NULL == fd) {
 		dev_err(&pdev->dev, "Can not get fd drvdata\n");
-		return 0;
+		return;
 	}
 	video_unregister_device(&fd->video);
 	v4l2_device_unregister(&fd->v4l2_dev);
@@ -1456,7 +1456,7 @@ static int fd_device_remove(struct platform_device *pdev)
 	msm_fd_hw_release_mem_resources(fd);
 	kfree(fd);
 
-	return 0;
+	return;
 }
 
 /* Device tree match struct */

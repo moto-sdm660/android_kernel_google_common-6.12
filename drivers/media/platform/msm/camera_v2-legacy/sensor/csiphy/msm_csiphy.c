@@ -1902,7 +1902,7 @@ csiphy_no_resource:
 	return rc;
 }
 
-static int msm_csiphy_exit(struct platform_device *pdev)
+static void msm_csiphy_exit(struct platform_device *pdev)
 {
 	struct v4l2_subdev *subdev = platform_get_drvdata(pdev);
 	struct csiphy_device *csiphy_dev =
@@ -1919,7 +1919,7 @@ static int msm_csiphy_exit(struct platform_device *pdev)
 			"csiphy_clk_mux", true);
 	}
 	kfree(csiphy_dev);
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_csiphy_dt_match[] = {

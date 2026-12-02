@@ -918,9 +918,10 @@ static struct v4l2_subdev_ops msm_eeprom_subdev_ops = {
 	.core = &msm_eeprom_subdev_core_ops,
 };
 
-static int msm_eeprom_i2c_probe(struct i2c_client *client,
-			 const struct i2c_device_id *id)
+static int msm_eeprom_i2c_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id = i2c_client_get_device_id(client);
+
 	int rc = 0;
 	struct msm_eeprom_ctrl_t *e_ctrl = NULL;
 	CDBG("%s E\n", __func__);
@@ -990,24 +991,24 @@ probe_failure:
 	return rc;
 }
 
-static int msm_eeprom_i2c_remove(struct i2c_client *client)
+static void msm_eeprom_i2c_remove(struct i2c_client *client)
 {
 	struct v4l2_subdev *sd = i2c_get_clientdata(client);
 	struct msm_eeprom_ctrl_t  *e_ctrl;
 	if (!sd) {
 		pr_err("%s: Subdevice is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	e_ctrl = (struct msm_eeprom_ctrl_t *)v4l2_get_subdevdata(sd);
 	if (!e_ctrl) {
 		pr_err("%s: eeprom device is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	if (!e_ctrl->eboard_info) {
 		pr_err("%s: eboard_info is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	msm_camera_i2c_dev_put_clk_info(&e_ctrl->i2c_client.client->dev,
@@ -1025,7 +1026,7 @@ static int msm_eeprom_i2c_remove(struct i2c_client *client)
 	kfree(e_ctrl);
 	e_ctrl = NULL;
 
-	return 0;
+	return;
 }
 
 #define msm_eeprom_spi_parse_cmd(spic, str, name, out, size)		\
@@ -1387,24 +1388,24 @@ static int msm_eeprom_spi_probe(struct spi_device *spi)
 	return msm_eeprom_spi_setup(spi);
 }
 
-static int msm_eeprom_spi_remove(struct spi_device *sdev)
+static void msm_eeprom_spi_remove(struct spi_device *sdev)
 {
 	struct v4l2_subdev *sd = spi_get_drvdata(sdev);
 	struct msm_eeprom_ctrl_t  *e_ctrl;
 	if (!sd) {
 		pr_err("%s: Subdevice is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	e_ctrl = (struct msm_eeprom_ctrl_t *)v4l2_get_subdevdata(sd);
 	if (!e_ctrl) {
 		pr_err("%s: eeprom device is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	if (!e_ctrl->eboard_info) {
 		pr_err("%s: board info is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	msm_camera_i2c_dev_put_clk_info(
@@ -1424,7 +1425,7 @@ static int msm_eeprom_spi_remove(struct spi_device *sdev)
 	kfree(e_ctrl);
 	e_ctrl = NULL;
 
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_COMPAT
@@ -2245,24 +2246,24 @@ ectrl_free:
 	return rc;
 }
 
-static int msm_eeprom_platform_remove(struct platform_device *pdev)
+static void msm_eeprom_platform_remove(struct platform_device *pdev)
 {
 	struct v4l2_subdev *sd = platform_get_drvdata(pdev);
 	struct msm_eeprom_ctrl_t  *e_ctrl;
 	if (!sd) {
 		pr_err("%s: Subdevice is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	e_ctrl = (struct msm_eeprom_ctrl_t *)v4l2_get_subdevdata(sd);
 	if (!e_ctrl) {
 		pr_err("%s: eeprom device is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	if (!e_ctrl->eboard_info) {
 		pr_err("%s: board info is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	msm_camera_put_clk_info(e_ctrl->pdev,
@@ -2278,7 +2279,7 @@ static int msm_eeprom_platform_remove(struct platform_device *pdev)
 		kfree(e_ctrl->eboard_info);
 	}
 	kfree(e_ctrl);
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_eeprom_dt_match[] = {

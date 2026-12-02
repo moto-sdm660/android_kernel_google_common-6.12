@@ -759,9 +759,10 @@ static const struct i2c_device_id msm_ois_i2c_id[] = {
 	{ }
 };
 
-static int32_t msm_ois_i2c_probe(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int msm_ois_i2c_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id = i2c_client_get_device_id(client);
+
 	int rc = 0;
 	struct msm_ois_ctrl_t *ois_ctrl_t = NULL;
 	CDBG("Enter\n");

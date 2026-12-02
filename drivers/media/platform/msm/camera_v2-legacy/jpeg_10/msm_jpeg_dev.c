@@ -305,7 +305,7 @@ static int __msm_jpeg_probe(struct platform_device *pdev)
 	return msm_jpeg_init_dev(pdev);
 }
 
-static int __msm_jpeg_remove(struct platform_device *pdev)
+static void __msm_jpeg_remove(struct platform_device *pdev)
 {
 	struct msm_jpeg_device *msm_jpegd_device_p;
 
@@ -313,7 +313,7 @@ static int __msm_jpeg_remove(struct platform_device *pdev)
 	if (msm_jpegd_device_p)
 		msm_jpeg_exit(msm_jpegd_device_p);
 
-	return 0;
+	return;
 }
 
 static struct platform_driver msm_jpeg_driver = {

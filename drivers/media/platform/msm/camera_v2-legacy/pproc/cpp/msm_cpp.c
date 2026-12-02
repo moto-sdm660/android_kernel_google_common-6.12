@@ -4801,20 +4801,20 @@ static const struct of_device_id msm_cpp_dt_match[] = {
 	{}
 };
 
-static int cpp_device_remove(struct platform_device *dev)
+static void cpp_device_remove(struct platform_device *dev)
 {
 	struct v4l2_subdev *sd = platform_get_drvdata(dev);
 	struct cpp_device  *cpp_dev;
 
 	if (!sd) {
 		pr_err("%s: Subdevice is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	cpp_dev = (struct cpp_device *)v4l2_get_subdevdata(sd);
 	if (!cpp_dev) {
 		pr_err("%s: cpp device is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	if (cpp_dev->fw) {
@@ -4844,7 +4844,7 @@ static int cpp_device_remove(struct platform_device *dev)
 	destroy_workqueue(cpp_dev->timer_wq);
 	kfree(cpp_dev->cpp_clk);
 	kfree(cpp_dev);
-	return 0;
+	return;
 }
 
 static struct platform_driver cpp_driver = {

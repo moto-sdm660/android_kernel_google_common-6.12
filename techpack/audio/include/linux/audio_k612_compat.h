@@ -75,6 +75,37 @@
 #define DMA_ATTR_FORCE_COHERENT		0
 #endif
 
+/* msm camera legacy kernel APIs */
+#include <linux/gpio.h>
+#include <linux/gpio/consumer.h>
+#include <linux/clk.h>
+#include <media/v4l2-dev.h>
+#define VFL_TYPE_GRABBER	VFL_TYPE_VIDEO
+#define CLKFLAG_RETAIN_PERIPH		0
+#define CLKFLAG_NORETAIN_PERIPH		0
+#define CLKFLAG_RETAIN_MEM		0
+#define CLKFLAG_NORETAIN_MEM		0
+#define CLKFLAG_INVERT			0
+#define CLKFLAG_NORESET			0
+static inline int clk_set_flags(struct clk *clk, unsigned long flags) { return 0; }
+
+static inline int of_gpio_count(const struct device_node *np)
+{
+	int n = of_count_phandle_with_args(np, "gpios", "#gpio-cells");
+
+	return n < 0 ? 0 : n;
+}
+
+static inline int of_get_gpio(const struct device_node *np, int index)
+{
+	struct gpio_desc *d = fwnode_gpiod_get_index(of_fwnode_handle((struct device_node *)np),
+						     NULL, index, GPIOD_ASIS, "msm-cam");
+
+	if (IS_ERR(d))
+		return PTR_ERR(d);
+	return desc_to_gpio(d);
+}
+
 /* msm-4.x subsystem API, see soc/subsys_compat.c */
 void *subsystem_get(const char *name);
 void *subsystem_get_with_fwname(const char *name, const char *fw_name);

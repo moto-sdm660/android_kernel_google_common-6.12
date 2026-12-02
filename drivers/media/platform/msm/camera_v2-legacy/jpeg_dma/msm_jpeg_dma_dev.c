@@ -1454,14 +1454,14 @@ error_mem_resources:
  * jpegdma_device_remove - Jpegdma device remove method.
  * @pdev: Pointer jpegdma platform device.
  */
-static int jpegdma_device_remove(struct platform_device *pdev)
+static void jpegdma_device_remove(struct platform_device *pdev)
 {
 	struct msm_jpegdma_device *dma;
 
 	dma = platform_get_drvdata(pdev);
 	if (dma == NULL) {
 		dev_err(&pdev->dev, "Can not get jpeg dma drvdata\n");
-		return 0;
+		return;
 	}
 	video_unregister_device(&dma->video);
 	v4l2_device_unregister(&dma->v4l2_dev);
@@ -1477,7 +1477,7 @@ static int jpegdma_device_remove(struct platform_device *pdev)
 	msm_jpegdma_hw_release_mem_resources(dma);
 	kfree(dma);
 
-	return 0;
+	return;
 }
 
 /* Device tree match struct */

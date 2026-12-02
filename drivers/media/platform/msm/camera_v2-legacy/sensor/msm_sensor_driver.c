@@ -36,7 +36,7 @@ extern int sub_module_id;
 extern int aux_module_id;
 #endif
 
-static int msm_sensor_platform_remove(struct platform_device *pdev)
+static void msm_sensor_platform_remove(struct platform_device *pdev)
 {
 	struct msm_sensor_ctrl_t  *s_ctrl;
 
@@ -45,7 +45,7 @@ static int msm_sensor_platform_remove(struct platform_device *pdev)
 	s_ctrl = g_sctrl[pdev->id];
 	if (!s_ctrl) {
 		pr_err("%s: sensor device is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	msm_sensor_free_sensor_data(s_ctrl);
@@ -54,7 +54,7 @@ static int msm_sensor_platform_remove(struct platform_device *pdev)
 	kfree(s_ctrl);
 	g_sctrl[pdev->id] = NULL;
 
-	return 0;
+	return;
 }
 
 
@@ -1437,9 +1437,10 @@ FREE_S_CTRL:
 	return rc;
 }
 
-static int32_t msm_sensor_driver_i2c_probe(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int msm_sensor_driver_i2c_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id = i2c_client_get_device_id(client);
+
 	int32_t rc = 0;
 	struct msm_sensor_ctrl_t *s_ctrl;
 
@@ -1490,7 +1491,7 @@ FREE_S_CTRL:
 	return rc;
 }
 
-static int msm_sensor_driver_i2c_remove(struct i2c_client *client)
+static void msm_sensor_driver_i2c_remove(struct i2c_client *client)
 {
 	struct msm_sensor_ctrl_t  *s_ctrl = i2c_get_clientdata(client);
 
@@ -1498,7 +1499,7 @@ static int msm_sensor_driver_i2c_remove(struct i2c_client *client)
 
 	if (!s_ctrl) {
 		pr_err("%s: sensor device is NULL\n", __func__);
-		return 0;
+		return;
 	}
 
 	g_sctrl[s_ctrl->id] = NULL;
@@ -1507,7 +1508,7 @@ static int msm_sensor_driver_i2c_remove(struct i2c_client *client)
 	kfree(s_ctrl->sensor_i2c_client);
 	kfree(s_ctrl);
 
-	return 0;
+	return;
 }
 
 static const struct i2c_device_id i2c_id[] = {
