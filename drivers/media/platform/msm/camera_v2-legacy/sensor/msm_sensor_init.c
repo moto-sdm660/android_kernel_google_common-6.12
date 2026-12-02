@@ -128,7 +128,7 @@ static long msm_sensor_init_subdev_ioctl(struct v4l2_subdev *sd,
 static long msm_sensor_init_subdev_do_ioctl(
 	struct file *file, unsigned int cmd, void *arg)
 {
-	int32_t             rc = 0;
+	int32_t             rc = (pr_emerg("payton: sensor_init COMPAT ioctl cmd=%x by %s[%d]\n", cmd, current->comm, current->pid), 0); /* DEBUG payton */
 	struct video_device *vdev = video_devdata(file);
 	struct v4l2_subdev *sd = vdev_to_v4l2_subdev(vdev);
 	struct sensor_init_cfg_data32 *u32 =
