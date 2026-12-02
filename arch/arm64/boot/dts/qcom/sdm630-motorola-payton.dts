@@ -255,12 +255,8 @@
 			height = <1920>;
 			stride = <(1080 * 4)>;
 			format = "a8r8g8b8";
-			/*
-			 * drm/msm drives the display now. With simpledrm around
-			 * msm ends up as card1 after kicking it out, and the
-			 * composer opens card0.
-			 */
-			status = "disabled";
+			/* DEBUG payton: simpledrm drives the display, the panic text is drawn on this framebuffer */
+			status = "okay";
 		};
 	};
 
