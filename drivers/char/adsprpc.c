@@ -2,6 +2,8 @@
 /*
  * Copyright (c) 2012-2021, The Linux Foundation. All rights reserved.
  */
+#include <linux/payton_dbg.h>
+#include <linux/iommu.h>
 #include <linux/dma-buf.h>
 #include <linux/dma-mapping.h>
 #include <linux/slab.h>
@@ -2265,6 +2267,16 @@ static int fastrpc_invoke_send(struct smq_invoke_ctx *ctx,
 		err = -ECONNRESET;
 		mutex_unlock(&channel_ctx->rpmsg_mutex);
 		goto bail;
+	}
+	{ /* DEBUG payton: say what the ADSP is about to be sent, and make sure it is on disk */
+		struct iommu_domain *d = fl->sctx ? iommu_get_domain_for_dev(fl->sctx->smmu.dev) : NULL;
+		char _b[96];
+
+		scnprintf(_b, sizeof(_b), "fastrpc send h=%x sc=%x addr=%llx size=%llx dom=%d cb=%d",
+			  handle, ctx->sc, (unsigned long long)msg->invoke.page.addr,
+			  (unsigned long long)msg->invoke.page.size, d ? (int)d->type : -1,
+			  fl->sctx ? (int)fl->sctx->smmu.cb : -1);
+		payton_dbg_sync(_b);
 	}
 	err = rpmsg_send(channel_ctx->rpdev->ept, (void *)msg, sizeof(*msg));
 	trace_fastrpc_rpmsg_send(cid, (uint64_t)ctx, msg->invoke.header.ctx,
