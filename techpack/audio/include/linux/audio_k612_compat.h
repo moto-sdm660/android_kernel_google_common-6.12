@@ -123,6 +123,13 @@ static inline int of_get_gpio(const struct device_node *np, int index)
 	return desc_to_gpio(d);
 }
 
+/* msm camera: the KGSL frequency limits it asks for (stubs in the camera common/cam_stubs.c) */
+#define KGSL_DEVICE_3D0	0
+void *kgsl_pwr_limits_add(u32 id);
+void kgsl_pwr_limits_del(void *limit);
+int kgsl_pwr_limits_set_freq(void *limit, unsigned int freq);
+void kgsl_pwr_limits_set_default(void *limit);
+
 /* msm-4.x subsystem API, see soc/subsys_compat.c */
 void *subsystem_get(const char *name);
 void *subsystem_get_with_fwname(const char *name, const char *fw_name);

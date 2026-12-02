@@ -20,7 +20,6 @@
 #include <linux/pm_qos.h>
 #include <linux/msm_ion.h>
 #include <linux/iommu.h>
-#include <linux/msm_kgsl.h>
 #include <media/v4l2-dev.h>
 #include <media/v4l2-ioctl.h>
 #include <media/v4l2-device.h>

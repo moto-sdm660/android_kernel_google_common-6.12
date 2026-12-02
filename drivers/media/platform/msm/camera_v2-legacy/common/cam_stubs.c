@@ -5,7 +5,6 @@
  * ported KGSL, and msm.c copes with a NULL limit.
  */
 #include <linux/module.h>
-#include <linux/msm_kgsl.h>
 
 void *kgsl_pwr_limits_add(u32 id)
 {

@@ -23,7 +23,6 @@
 #include <media/v4l2-event.h>
 #include <media/videobuf2-v4l2.h>
 #include <linux/clk.h>
-#include <linux/clk/qcom.h>
 
 #include "msm_fd_dev.h"
 #include "msm_fd_hw.h"
