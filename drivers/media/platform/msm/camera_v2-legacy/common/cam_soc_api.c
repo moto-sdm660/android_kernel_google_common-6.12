@@ -224,7 +224,7 @@ int msm_camera_get_clk_info_and_rates(
 			size_t *num_clk)
 {
 	int rc = 0, tmp_var, cnt, tmp;
-	uint32_t i = 0, j = 0;
+	int i = 0, j = 0;	/* signed: the unwind loops count down to 0 */
 	struct device_node *of_node;
 	uint32_t **rates;
 	struct clk **clks;
@@ -317,6 +317,8 @@ int msm_camera_get_clk_info_and_rates(
 			devm_clk_get(&pdev->dev, clk_info[i].clk_name);
 		if (IS_ERR(clks[i])) {
 			rc = PTR_ERR(clks[i]);
+			dev_err_probe(&pdev->dev, rc, "clock %s (%d)\n",
+				clk_info[i].clk_name, i);
 			goto err5;
 		}
 		CDBG("clk ptr[%d] :%pK\n", i, clks[i]);
