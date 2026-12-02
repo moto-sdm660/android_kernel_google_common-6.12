@@ -11,4 +11,5 @@ extern bool payton_panic_on_reboot;
 #define PAYTON_ST_GREEN		0xff00c000
 #define PAYTON_ST_RED		0xffff0000
 void payton_status(int idx, u32 color);
+void payton_dbg_sync(const char *what);
 #endif

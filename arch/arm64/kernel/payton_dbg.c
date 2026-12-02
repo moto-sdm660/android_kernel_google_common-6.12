@@ -532,3 +532,10 @@ static int __init payton_hang_wd_init(void)
 	return 0;
 }
 early_initcall(payton_hang_wd_init);
+
+/* DEBUG payton: log a step and write the logs to /data right now (the phone may die in the next one) */
+void payton_dbg_sync(const char *what)
+{
+	pr_emerg("payton: STEP %s\n", what);
+	payton_save_logs();
+}

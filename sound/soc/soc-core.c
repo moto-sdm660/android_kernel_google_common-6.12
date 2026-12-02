@@ -17,6 +17,7 @@
 //   o Add more codecs and platforms to ensure good API coverage.
 //   o Support TDM on PCM and I2S
 
+#include <linux/payton_dbg.h>
 #include <linux/module.h>
 #include <linux/moduleparam.h>
 #include <linux/init.h>
@@ -1275,6 +1276,8 @@ static void soc_set_name_prefix(struct snd_soc_card *card,
 	soc_set_of_name_prefix(component);
 }
 
+#define PSTEP(fmt, ...) do { char _b[96]; scnprintf(_b, sizeof(_b), fmt, ##__VA_ARGS__); payton_dbg_sync(_b); } while (0) /* DEBUG payton */
+
 static int soc_probe_component(struct snd_soc_card *card,
 	struct snd_soc_component *component)
 {
@@ -1284,6 +1287,7 @@ static int soc_probe_component(struct snd_soc_card *card,
 
 	if (!strcmp(component->name, "snd-soc-dummy"))
 		return 0;
+	PSTEP("component probe %s", component->name); /* DEBUG payton */
 
 	if (component->card) {
 		if (component->card != card) {
@@ -1436,7 +1440,10 @@ static int soc_probe_dai(struct snd_soc_dai *dai, int order)
 		return 0;
 
 	if (dai->driver->probe) {
-		int ret = dai->driver->probe(dai);
+		int ret;
+
+		PSTEP("dai probe %s", dai->name); /* DEBUG payton */
+		ret = dai->driver->probe(dai);
 		if (ret < 0) {
 			dev_err(dai->dev, "ASoC: failed to probe DAI %s: %d\n",
 				dai->name, ret);
@@ -1544,6 +1551,7 @@ static int soc_probe_link_dais(struct snd_soc_card *card,
 
 	/* do machine specific initialization */
 	if (dai_link->init) {
+		PSTEP("link init %s", dai_link->name); /* DEBUG payton */
 		ret = dai_link->init(rtd);
 		if (ret < 0) {
 			dev_err(card->dev, "ASoC: failed to init %s: %d\n",
@@ -2014,6 +2022,8 @@ static int snd_soc_instantiate_card(struct snd_soc_card *card)
 	struct snd_soc_pcm_runtime *rtd;
 	struct snd_soc_dai_link *dai_link;
 	int ret, i, order;
+
+	PSTEP("instantiate card %s", card->name); /* DEBUG payton */
 
 	mutex_lock(&client_mutex);
 	mutex_lock_nested(&card->mutex, SND_SOC_CARD_CLASS_INIT);
