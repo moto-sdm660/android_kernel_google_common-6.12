@@ -270,3 +270,10 @@ config ARM_PXA2xx_CPUFREQ
 	  This add the CPUFreq driver support for Intel PXA2xx SOCs.
 
 	  If in doubt, say N.
+
+config ARM_PAYTON_OSM_PROBE
+	bool "Read-only probe of the SDM630/660 CPU clocks (payton)"
+	depends on ARCH_QCOM
+	help
+	  Exposes the measured CPU frequency and the PLL/OSM registers in
+	  /sys/kernel/payton_cpufreq until a real CPU frequency driver exists.
