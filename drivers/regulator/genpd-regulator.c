@@ -6,6 +6,8 @@
  * the DT), enabled through runtime PM.
  */
 #include <linux/module.h>
+#include <linux/of.h>
+#include <linux/regulator/machine.h>
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
 #include <linux/regulator/driver.h>
