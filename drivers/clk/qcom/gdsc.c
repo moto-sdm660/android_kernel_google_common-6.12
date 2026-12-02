@@ -326,7 +326,19 @@ static int __gdsc_enable(struct generic_pm_domain *domain)
 	return 0;
 }
 
+static int __gdsc_disable(struct generic_pm_domain *domain);
+
 static int gdsc_disable(struct generic_pm_domain *domain)
+{
+	int r;
+
+	pr_emerg("payton: gdsc %s: disabling\n", domain->name);
+	r = __gdsc_disable(domain);
+	pr_emerg("payton: gdsc %s: disabled (%d)\n", domain->name, r);
+	return r;
+}
+
+static int __gdsc_disable(struct generic_pm_domain *domain)
 {
 	struct gdsc *sc = domain_to_gdsc(domain);
 	int ret;

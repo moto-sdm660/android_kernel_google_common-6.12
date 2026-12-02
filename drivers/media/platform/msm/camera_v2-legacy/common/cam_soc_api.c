@@ -418,7 +418,11 @@ int msm_camera_clk_enable(struct device *dev,
 			if (clk_ptr[i] != NULL) {
 				CDBG("%s disable %s\n", __func__,
 					clk_info[i].clk_name);
+				pr_emerg("BRING-UP clk off %s\n",
+					clk_info[i].clk_name);
 				clk_disable_unprepare(clk_ptr[i]);
+				pr_emerg("BRING-UP clk off %s done\n",
+					clk_info[i].clk_name);
 			}
 		}
 	}
