@@ -32,4 +32,6 @@ config SND_SOC_TECHPACK_SDM660
 	  services, the SDM660 machine driver...) into the kernel, configured
 	  by techpack/audio/config/sdm660auto.conf, for the Qualcomm audio HAL.
 
+source "sound/soc/codecs/Kconfig"
+
 endif	# SND_SOC

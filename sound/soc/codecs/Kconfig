@@ -1,1 +1,30 @@
 # SPDX-License-Identifier: GPL-2.0
+# Codecs of the msm-4.19 ASoC core used by the SDM660 audio (Cirrus Madera)
+
+config SND_SOC_MADERA
+	tristate
+	default y if SND_SOC_CS47L35=y
+	default m if SND_SOC_CS47L35=m
+
+config SND_SOC_MADERA_SLIMBUS
+	tristate
+	depends on SLIMBUS_MSM_LEGACY
+
+config SND_SOC_WM_ADSP
+	tristate
+	select SND_SOC_COMPRESS
+	default y if SND_SOC_MADERA=y
+	default m if SND_SOC_MADERA=m
+
+config SND_SOC_CS35L35
+	tristate "Cirrus Logic CS35L35 CODEC"
+	depends on I2C
+
+config SND_SOC_CS47L35
+	tristate
+	default y if MFD_CS47L35=y
+	default m if MFD_CS47L35=m
+
+config SND_SOC_MADERA_SLIMBUS_SELECT
+	def_bool y
+	select SND_SOC_MADERA_SLIMBUS if SND_SOC_MADERA
