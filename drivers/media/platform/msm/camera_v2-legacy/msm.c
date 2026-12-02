@@ -413,8 +413,11 @@ int msm_sd_register(struct msm_sd_subdev *msm_subdev)
 	if (WARN_ON(!msm_subdev))
 		return -EINVAL;
 
-	if (WARN_ON(!msm_v4l2_dev) || WARN_ON(!msm_v4l2_dev->dev))
-		return -EIO;
+	if (!msm_v4l2_dev || !msm_v4l2_dev->dev) {
+		pr_err("%s: the msm camera core is not up, %s not registered\n",
+			__func__, msm_subdev->sd.name);
+		return -EPROBE_DEFER;
+	}
 
 	mutex_lock(&ordered_sd_mtx);
 	msm_add_sd_in_position(msm_subdev, &ordered_sd_list);
@@ -1471,7 +1474,8 @@ static void __exit msm_exit(void)
 }
 
 
-module_init(msm_init);
+/* the msm camera sub devices register against this one: it must come first */
+subsys_initcall_sync(msm_init);
 module_exit(msm_exit);
 MODULE_DESCRIPTION("MSM V4L2 Camera");
 MODULE_LICENSE("GPL v2");

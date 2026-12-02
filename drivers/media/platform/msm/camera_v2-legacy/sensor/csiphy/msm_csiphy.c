@@ -1884,8 +1884,8 @@ static int csiphy_probe(struct platform_device *pdev)
 	msm_csiphy_v4l2_subdev_fops.compat_ioctl32 =
 		msm_csiphy_subdev_fops_ioctl;
 #endif
-	new_csiphy_dev->msm_sd.sd.devnode->fops =
-		&msm_csiphy_v4l2_subdev_fops;
+	if (new_csiphy_dev->msm_sd.sd.devnode)
+		new_csiphy_dev->msm_sd.sd.devnode->fops = &msm_csiphy_v4l2_subdev_fops;
 	new_csiphy_dev->csiphy_state = CSIPHY_POWER_DOWN;
 	return 0;
 

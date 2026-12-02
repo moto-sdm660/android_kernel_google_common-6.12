@@ -409,7 +409,8 @@ static int32_t msm_ir_led_platform_probe(struct platform_device *pdev)
 	msm_ir_led_v4l2_subdev_fops.compat_ioctl32 =
 		msm_ir_led_subdev_fops_ioctl;
 #endif
-	ir_led_ctrl->msm_sd.sd.devnode->fops = &msm_ir_led_v4l2_subdev_fops;
+	if (ir_led_ctrl->msm_sd.sd.devnode)
+		ir_led_ctrl->msm_sd.sd.devnode->fops = &msm_ir_led_v4l2_subdev_fops;
 
 	CDBG("probe success\n");
 	return rc;

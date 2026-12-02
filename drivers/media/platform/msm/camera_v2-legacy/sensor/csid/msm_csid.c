@@ -1109,7 +1109,8 @@ static int csid_probe(struct platform_device *pdev)
 #ifdef CONFIG_COMPAT
 	msm_cam_copy_v4l2_subdev_fops(&msm_csid_v4l2_subdev_fops);
 	msm_csid_v4l2_subdev_fops.compat_ioctl32 = msm_csid_subdev_fops_ioctl32;
-	new_csid_dev->msm_sd.sd.devnode->fops = &msm_csid_v4l2_subdev_fops;
+	if (new_csid_dev->msm_sd.sd.devnode)
+		new_csid_dev->msm_sd.sd.devnode->fops = &msm_csid_v4l2_subdev_fops;
 #endif
 
 	rc = msm_camera_register_irq(pdev, new_csid_dev->irq,

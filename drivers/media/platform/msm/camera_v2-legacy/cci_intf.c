@@ -219,8 +219,8 @@ static int __init cci_intf_init(void)
 	msm_cci_intf_v4l2_subdev_fops = v4l2_subdev_fops;
 	msm_cci_intf_v4l2_subdev_fops.compat_ioctl32 =
 		msm_cci_intf_subdev_fops_ioctl;
-	fctrl.msm_sd.sd.devnode->fops =
-		&msm_cci_intf_v4l2_subdev_fops;
+	if (fctrl.msm_sd.sd.devnode)
+		fctrl.msm_sd.sd.devnode->fops = &msm_cci_intf_v4l2_subdev_fops;
 #endif
 	return 0;
 }

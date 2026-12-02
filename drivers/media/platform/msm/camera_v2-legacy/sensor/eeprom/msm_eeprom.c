@@ -2224,7 +2224,8 @@ static int msm_eeprom_platform_probe(struct platform_device *pdev)
 	msm_cam_copy_v4l2_subdev_fops(&msm_eeprom_v4l2_subdev_fops);
 	msm_eeprom_v4l2_subdev_fops.compat_ioctl32 =
 		msm_eeprom_subdev_fops_ioctl32;
-	e_ctrl->msm_sd.sd.devnode->fops = &msm_eeprom_v4l2_subdev_fops;
+	if (e_ctrl->msm_sd.sd.devnode)
+		e_ctrl->msm_sd.sd.devnode->fops = &msm_eeprom_v4l2_subdev_fops;
 #endif
 
 	e_ctrl->is_supported = (e_ctrl->is_supported << 1) | 1;

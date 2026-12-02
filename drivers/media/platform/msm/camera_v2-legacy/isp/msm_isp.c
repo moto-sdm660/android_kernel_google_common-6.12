@@ -737,7 +737,9 @@ int vfe_hw_probe(struct platform_device *pdev)
 #endif
 	msm_isp_v4l2_fops.mmap = msm_isp_v4l2_fops_mmap;
 
-	vfe_dev->subdev.sd.devnode->fops = &msm_isp_v4l2_fops;
+	if (vfe_dev->subdev.sd.devnode)
+
+		vfe_dev->subdev.sd.devnode->fops = &msm_isp_v4l2_fops;
 
 	vfe_dev->buf_mgr = &vfe_buf_mgr;
 	v4l2_subdev_notify(&vfe_dev->subdev.sd,
