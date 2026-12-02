@@ -1839,14 +1839,14 @@ static int csiphy_probe(struct platform_device *pdev)
 		&(new_csiphy_dev->csiphy_vreg),
 		&(new_csiphy_dev->regulator_count));
 	if (rc < 0) {
-		pr_err("%s: get vreg data from dtsi fail\n", __func__);
+		WARN(1, "BRING-UP csiphy: get vreg data from dtsi fail (%d)\n", rc);
 		rc = -EFAULT;
 		goto csiphy_no_resource;
 	}
 	/* ToDo: Enable 3phase clock for dynamic clock enable/disable */
 	rc = msm_csiphy_get_clk_info(new_csiphy_dev, pdev);
 	if (rc < 0) {
-		pr_err("%s: msm_csiphy_get_clk_info() failed", __func__);
+		WARN(1, "BRING-UP csiphy: msm_csiphy_get_clk_info() failed (%d)\n", rc);
 		rc =  -EFAULT;
 		goto csiphy_no_resource;
 	}

@@ -164,6 +164,8 @@ static int msm_camera_get_clk_info_internal(struct device *dev,
 			rc = PTR_ERR((*clk_ptr)[i]);
 			dev_err_probe(dev, rc, "clock %s (%d)\n",
 				(*clk_info)[i].clk_name, i);
+			WARN(1, "BRING-UP %s: clock %s (%d) rc=%d\n", dev_name(dev),
+				(*clk_info)[i].clk_name, i, rc);
 			goto err4;
 		}
 		CDBG("clk ptr[%d] :%pK\n", i, (*clk_ptr)[i]);
