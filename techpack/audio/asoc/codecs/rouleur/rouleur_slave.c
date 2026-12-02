@@ -397,7 +397,7 @@ static int rouleur_swr_probe(struct swr_device *pdev)
 	return component_add(&pdev->dev, &rouleur_slave_comp_ops);
 }
 
-static int rouleur_swr_remove(struct swr_device *pdev)
+static void rouleur_swr_remove(struct swr_device *pdev)
 {
 #ifdef CONFIG_DEBUG_FS
 	struct rouleur_slave_priv *rouleur_slave = swr_get_dev_data(pdev);
@@ -410,7 +410,7 @@ static int rouleur_swr_remove(struct swr_device *pdev)
 	component_del(&pdev->dev, &rouleur_slave_comp_ops);
 	swr_set_dev_data(pdev, NULL);
 	swr_remove_device(pdev);
-	return 0;
+	return;
 }
 
 static struct swr_driver rouleur_slave_driver = {

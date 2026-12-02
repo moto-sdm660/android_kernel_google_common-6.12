@@ -513,7 +513,7 @@ static int dev_avtimer_probe(struct platform_device *pdev)
 		goto unmap;
 	}
 
-	avtimer.avtimer_class = class_create(THIS_MODULE, "avtimer");
+	avtimer.avtimer_class = class_create("avtimer");
 	if (IS_ERR(avtimer.avtimer_class)) {
 		result = PTR_ERR(avtimer.avtimer_class);
 		dev_err(&pdev->dev, "%s: Error creating avtimer class: %d\n",
@@ -577,7 +577,7 @@ unmap:
 
 }
 
-static int dev_avtimer_remove(struct platform_device *pdev)
+static void dev_avtimer_remove(struct platform_device *pdev)
 {
 	pr_debug("%s: dev_avtimer_remove\n", __func__);
 
@@ -591,7 +591,7 @@ static int dev_avtimer_remove(struct platform_device *pdev)
 	unregister_chrdev_region(MKDEV(major, 0), 1);
 	avcs_set_isp_fptr(false);
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id avtimer_machine_of_match[]  = {

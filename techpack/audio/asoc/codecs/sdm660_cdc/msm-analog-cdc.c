@@ -4750,7 +4750,7 @@ rtn:
 	return ret;
 }
 
-static int msm_anlg_cdc_remove(struct platform_device *pdev)
+static void msm_anlg_cdc_remove(struct platform_device *pdev)
 {
 	struct sdm660_cdc_priv *sdm660_cdc = dev_get_drvdata(&pdev->dev);
 	struct sdm660_cdc_pdata *pdata = sdm660_cdc->dev->platform_data;
@@ -4764,7 +4764,7 @@ static int msm_anlg_cdc_remove(struct platform_device *pdev)
 	msm_anlg_cdc_disable_supplies(sdm660_cdc, pdata);
 	wcd9xxx_spmi_irq_exit();
 	devm_kfree(&pdev->dev, sdm660_cdc);
-	return 0;
+	return;
 }
 
 static struct platform_driver msm_anlg_codec_driver = {

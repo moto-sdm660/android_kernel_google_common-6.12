@@ -1722,14 +1722,14 @@ err:
 	return ret;
 }
 
-static int wsa883x_swr_remove(struct swr_device *pdev)
+static void wsa883x_swr_remove(struct swr_device *pdev)
 {
 	struct wsa883x_priv *wsa883x;
 
 	wsa883x = swr_get_dev_data(pdev);
 	if (!wsa883x) {
 		dev_err(&pdev->dev, "%s: wsa883x is NULL\n", __func__);
-		return -EINVAL;
+		return;
 	}
 
 	wcd_free_irq(&wsa883x->irq_info, WSA883X_IRQ_INT_SAF2WAR, NULL);
@@ -1753,7 +1753,7 @@ static int wsa883x_swr_remove(struct swr_device *pdev)
 	mutex_destroy(&wsa883x->res_lock);
 	snd_soc_unregister_component(&pdev->dev);
 	swr_set_dev_data(pdev, NULL);
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_PM_SLEEP

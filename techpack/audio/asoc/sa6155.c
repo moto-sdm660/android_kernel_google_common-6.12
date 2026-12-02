@@ -7640,13 +7640,13 @@ err:
 	return ret;
 }
 
-static int msm_asoc_machine_remove(struct platform_device *pdev)
+static void msm_asoc_machine_remove(struct platform_device *pdev)
 {
 	msm_i2s_auxpcm_deinit(pdev);
 	msm_tdm_deinit(pdev);
 
 	msm_release_pinctrl(pdev);
-	return 0;
+	return;
 }
 
 static struct platform_driver sa6155_asoc_machine_driver = {

@@ -2170,10 +2170,10 @@ rtn:
 	return ret;
 }
 
-static int msm_dig_cdc_remove(struct platform_device *pdev)
+static void msm_dig_cdc_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_PM

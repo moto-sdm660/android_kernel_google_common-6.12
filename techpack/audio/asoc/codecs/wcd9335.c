@@ -14764,7 +14764,7 @@ err_cdc_pwr:
 	return ret;
 }
 
-static int tasha_remove(struct platform_device *pdev)
+static void tasha_remove(struct platform_device *pdev)
 {
 	struct tasha_priv *tasha;
 	int count = 0;
@@ -14772,7 +14772,7 @@ static int tasha_remove(struct platform_device *pdev)
 	tasha = platform_get_drvdata(pdev);
 
 	if (!tasha)
-		return -EINVAL;
+		return;
 
 	snd_event_client_deregister(pdev->dev.parent);
 	for (count = 0; count < tasha->child_count &&
@@ -14787,7 +14787,7 @@ static int tasha_remove(struct platform_device *pdev)
 	mutex_destroy(&tasha->sb_clk_gear_lock);
 	snd_soc_unregister_component(&pdev->dev);
 	devm_kfree(&pdev->dev, tasha);
-	return 0;
+	return;
 }
 
 static struct platform_driver tasha_codec_driver = {

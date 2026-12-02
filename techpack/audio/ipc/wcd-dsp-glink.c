@@ -673,7 +673,7 @@ static int wdsp_glink_probe(struct platform_device *pdev)
 		goto err_chrdev;
 	}
 
-	wdev->cls = class_create(THIS_MODULE, WDSP_GLINK_DRIVER_NAME);
+	wdev->cls = class_create(WDSP_GLINK_DRIVER_NAME);
 	if (IS_ERR(wdev->cls)) {
 		ret = PTR_ERR(wdev->cls);
 		dev_err(&pdev->dev, "%s: Failed to create class, err = %d\n",
@@ -722,7 +722,7 @@ done:
 	return ret;
 }
 
-static int wdsp_glink_remove(struct platform_device *pdev)
+static void wdsp_glink_remove(struct platform_device *pdev)
 {
 	struct wdsp_glink_priv *wpriv = platform_get_drvdata(pdev);
 
@@ -739,7 +739,7 @@ static int wdsp_glink_remove(struct platform_device *pdev)
 		}
 	}
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id wdsp_glink_of_match[] = {

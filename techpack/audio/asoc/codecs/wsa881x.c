@@ -1606,14 +1606,14 @@ err:
 	return ret;
 }
 
-static int wsa881x_swr_remove(struct swr_device *pdev)
+static void wsa881x_swr_remove(struct swr_device *pdev)
 {
 	struct wsa881x_priv *wsa881x;
 
 	wsa881x = swr_get_dev_data(pdev);
 	if (!wsa881x) {
 		dev_err(&pdev->dev, "%s: wsa881x is NULL\n", __func__);
-		return -EINVAL;
+		return;
 	}
 
 	if (wsa881x->register_notifier)
@@ -1627,7 +1627,7 @@ static int wsa881x_swr_remove(struct swr_device *pdev)
 	if (wsa881x->pd_gpio)
 		gpio_free(wsa881x->pd_gpio);
 	swr_set_dev_data(pdev, NULL);
-	return 0;
+	return;
 }
 
 static int wsa881x_swr_up(struct swr_device *pdev)

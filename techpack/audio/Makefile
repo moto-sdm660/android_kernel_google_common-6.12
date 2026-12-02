@@ -20,6 +20,8 @@ LINUXINCLUDE    += \
                 -I$(srctree)/techpack/audio/include \
                 -include $(srctree)/techpack/audio/config/sdm660autoconf.h
 
+subdir-ccflags-y += -include $(srctree)/techpack/audio/include/linux/audio_k612_compat.h -Wno-error
+
 obj-y += soc/
 obj-y += dsp/
 obj-y += ipc/

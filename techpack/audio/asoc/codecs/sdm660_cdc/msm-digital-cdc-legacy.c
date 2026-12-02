@@ -2562,13 +2562,13 @@ rtn:
 	return ret;
 }
 
-static int msm_dig_cdc_remove(struct platform_device *pdev)
+static void msm_dig_cdc_remove(struct platform_device *pdev)
 {
 	struct msm_dig_priv *msm_cdc = dev_get_drvdata(&pdev->dev);
 
 	snd_soc_unregister_component(&pdev->dev);
 	msm_digital_cdc_disable_supplies(msm_cdc);
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_PM

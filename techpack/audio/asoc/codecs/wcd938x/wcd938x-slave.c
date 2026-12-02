@@ -372,7 +372,7 @@ static int wcd938x_swr_probe(struct swr_device *pdev)
 	return component_add(&pdev->dev, &wcd938x_slave_comp_ops);
 }
 
-static int wcd938x_swr_remove(struct swr_device *pdev)
+static void wcd938x_swr_remove(struct swr_device *pdev)
 {
 #ifdef CONFIG_DEBUG_FS
 	struct wcd938x_slave_priv *wcd938x_slave = swr_get_dev_data(pdev);
@@ -386,7 +386,7 @@ static int wcd938x_swr_remove(struct swr_device *pdev)
 	swr_set_dev_data(pdev, NULL);
 	swr_remove_device(pdev);
 
-	return 0;
+	return;
 }
 
 static struct swr_driver wcd938x_slave_driver = {

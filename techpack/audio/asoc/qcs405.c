@@ -11000,7 +11000,7 @@ err:
 	return ret;
 }
 
-static int msm_asoc_machine_remove(struct platform_device *pdev)
+static void msm_asoc_machine_remove(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = NULL;
 
@@ -11011,7 +11011,7 @@ static int msm_asoc_machine_remove(struct platform_device *pdev)
 	msm_i2s_auxpcm_deinit();
 	msm_mdf_mem_deinit();
 
-	return 0;
+	return;
 }
 
 static struct platform_driver qcs405_asoc_machine_driver = {

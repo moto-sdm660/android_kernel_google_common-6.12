@@ -11435,14 +11435,14 @@ err_resmgr:
 	return ret;
 }
 
-static int tavil_remove(struct platform_device *pdev)
+static void tavil_remove(struct platform_device *pdev)
 {
 	struct tavil_priv *tavil;
 	int count = 0;
 
 	tavil = platform_get_drvdata(pdev);
 	if (!tavil)
-		return -EINVAL;
+		return;
 
 	/* do dsd deinit before codec->component->regmap becomes freed */
 	if (tavil->dsd_config) {
@@ -11472,7 +11472,7 @@ static int tavil_remove(struct platform_device *pdev)
 	clk_put(tavil->wcd_ext_clk);
 	wcd_resmgr_remove(tavil->resmgr);
 	devm_kfree(&pdev->dev, tavil);
-	return 0;
+	return;
 }
 
 static struct platform_driver tavil_codec_driver = {

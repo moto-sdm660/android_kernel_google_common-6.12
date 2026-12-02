@@ -1288,9 +1288,10 @@ static void csra66x0_sysfs_remove(struct i2c_client *client,
 }
 
 #if IS_ENABLED(CONFIG_I2C)
-static int csra66x0_i2c_probe(struct i2c_client *client_i2c,
-			const struct i2c_device_id *id)
+static int csra66x0_i2c_probe(struct i2c_client *client_i2c)
 {
+	const struct i2c_device_id *id = i2c_client_get_device_id(client_i2c);
+
 	struct csra66x0_priv *csra66x0;
 	int ret, irq_trigger;
 #if IS_ENABLED(CONFIG_DEBUG_FS)
@@ -1462,7 +1463,7 @@ err_debugfs:
 #endif
 }
 
-static int csra66x0_i2c_remove(struct i2c_client *client_i2c)
+static void csra66x0_i2c_remove(struct i2c_client *client_i2c)
 {
 	struct csra66x0_priv *csra66x0 = i2c_get_clientdata(client_i2c);
 
@@ -1479,7 +1480,7 @@ static int csra66x0_i2c_remove(struct i2c_client *client_i2c)
 	csra66x0_sysfs_remove(client_i2c, csra66x0);
 	snd_soc_unregister_component(&i2c_client->dev);
 
-	return 0;
+	return;
 }
 
 static const struct i2c_device_id csra66x0_i2c_id[] = {

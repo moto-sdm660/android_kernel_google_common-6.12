@@ -3609,7 +3609,7 @@ err1:
 	return ret;
 }
 
-static int msm8952_asoc_machine_remove(struct platform_device *pdev)
+static void msm8952_asoc_machine_remove(struct platform_device *pdev)
 {
 	int i;
 	struct snd_soc_card *card = platform_get_drvdata(pdev);
@@ -3633,7 +3633,7 @@ static int msm8952_asoc_machine_remove(struct platform_device *pdev)
 	}
 	snd_soc_unregister_card(card);
 	mutex_destroy(&pdata->cdc_int_mclk0_mutex);
-	return 0;
+	return;
 }
 
 

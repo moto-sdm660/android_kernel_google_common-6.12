@@ -6874,7 +6874,7 @@ err:
 	return ret;
 }
 
-static int msm_asoc_machine_remove(struct platform_device *pdev)
+static void msm_asoc_machine_remove(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = platform_get_drvdata(pdev);
 
@@ -6882,7 +6882,7 @@ static int msm_asoc_machine_remove(struct platform_device *pdev)
 	snd_soc_unregister_card(card);
 	msm_i2s_auxpcm_deinit();
 
-	return 0;
+	return;
 }
 
 static struct platform_driver bengal_asoc_machine_driver = {

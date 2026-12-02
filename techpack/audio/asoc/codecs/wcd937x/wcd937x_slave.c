@@ -107,10 +107,10 @@ static int wcd937x_swr_probe(struct swr_device *pdev)
 	return component_add(&pdev->dev, &wcd937x_slave_comp_ops);
 }
 
-static int wcd937x_swr_remove(struct swr_device *pdev)
+static void wcd937x_swr_remove(struct swr_device *pdev)
 {
 	component_del(&pdev->dev, &wcd937x_slave_comp_ops);
-	return 0;
+	return;
 }
 
 static struct swr_driver wcd937x_slave_driver = {

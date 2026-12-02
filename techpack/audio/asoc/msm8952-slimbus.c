@@ -3780,7 +3780,7 @@ err:
 	return ret;
 }
 
-static int msm8952_asoc_machine_remove(struct platform_device *pdev)
+static void msm8952_asoc_machine_remove(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = platform_get_drvdata(pdev);
 	struct msm8952_asoc_mach_data *pdata = snd_soc_card_get_drvdata(card);
@@ -3808,7 +3808,7 @@ static int msm8952_asoc_machine_remove(struct platform_device *pdev)
 	msm895x_free_auxdev_mem(pdev);
 
 	snd_soc_unregister_card(card);
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm8952_asoc_machine_of_match[]  = {

@@ -847,7 +847,7 @@ err_io:
 	return ret;
 }
 
-static int lpi_pinctrl_remove(struct platform_device *pdev)
+static void lpi_pinctrl_remove(struct platform_device *pdev)
 {
 	struct lpi_gpio_state *state = platform_get_drvdata(pdev);
 
@@ -860,7 +860,7 @@ static int lpi_pinctrl_remove(struct platform_device *pdev)
 	mutex_destroy(&state->core_hw_vote_lock);
 	mutex_destroy(&state->slew_access_lock);
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id lpi_pinctrl_of_match[] = {

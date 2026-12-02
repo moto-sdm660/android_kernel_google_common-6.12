@@ -3188,7 +3188,7 @@ reg_macro_fail:
 	return ret;
 }
 
-static int va_macro_remove(struct platform_device *pdev)
+static void va_macro_remove(struct platform_device *pdev)
 {
 	struct va_macro_priv *va_priv;
 	int count = 0;
@@ -3196,7 +3196,7 @@ static int va_macro_remove(struct platform_device *pdev)
 	va_priv = dev_get_drvdata(&pdev->dev);
 
 	if (!va_priv)
-		return -EINVAL;
+		return;
 	if (va_priv->is_used_va_swr_gpio) {
 		if (va_priv->swr_ctrl_data)
 			kfree(va_priv->swr_ctrl_data);
@@ -3212,7 +3212,7 @@ static int va_macro_remove(struct platform_device *pdev)
 	mutex_destroy(&va_priv->mclk_lock);
 	if (va_priv->is_used_va_swr_gpio)
 		mutex_destroy(&va_priv->swr_clk_lock);
-	return 0;
+	return;
 }
 
 

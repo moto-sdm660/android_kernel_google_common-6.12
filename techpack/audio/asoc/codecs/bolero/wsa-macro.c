@@ -3249,7 +3249,7 @@ reg_macro_fail:
 	return ret;
 }
 
-static int wsa_macro_remove(struct platform_device *pdev)
+static void wsa_macro_remove(struct platform_device *pdev)
 {
 	struct wsa_macro_priv *wsa_priv;
 	u16 count = 0;
@@ -3257,7 +3257,7 @@ static int wsa_macro_remove(struct platform_device *pdev)
 	wsa_priv = dev_get_drvdata(&pdev->dev);
 
 	if (!wsa_priv)
-		return -EINVAL;
+		return;
 
 	for (count = 0; count < wsa_priv->child_count &&
 		count < WSA_MACRO_CHILD_DEVICES_MAX; count++)
@@ -3268,7 +3268,7 @@ static int wsa_macro_remove(struct platform_device *pdev)
 	bolero_unregister_macro(&pdev->dev, WSA_MACRO);
 	mutex_destroy(&wsa_priv->mclk_lock);
 	mutex_destroy(&wsa_priv->swr_clk_lock);
-	return 0;
+	return;
 }
 
 static const struct of_device_id wsa_macro_dt_match[] = {

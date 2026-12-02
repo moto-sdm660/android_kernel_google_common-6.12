@@ -244,7 +244,14 @@ static void *msm_audio_ion_map_kernel(struct dma_buf *dma_buf)
 		goto exit;
 	}
 
-	addr = dma_buf_vmap(dma_buf);
+	{
+		struct iosys_map map;
+
+		if (dma_buf_vmap(dma_buf, &map))
+			addr = NULL;
+		else
+			addr = map.vaddr;
+	}
 	if (!addr) {
 		pr_err("%s: kernel mapping of dma_buf failed\n",
 		       __func__);
@@ -296,7 +303,11 @@ static int msm_audio_ion_unmap_kernel(struct dma_buf *dma_buf)
 		goto err;
 	}
 
-	dma_buf_vunmap(dma_buf, vaddr);
+	{
+		struct iosys_map map = IOSYS_MAP_INIT_VADDR(vaddr);
+
+		dma_buf_vunmap(dma_buf, &map);
+	}
 
 	rc = dma_buf_end_cpu_access(dma_buf, DMA_BIDIRECTIONAL);
 	if (rc) {
@@ -803,7 +814,7 @@ exit:
 	return rc;
 }
 
-static int msm_audio_ion_remove(struct platform_device *pdev)
+static void msm_audio_ion_remove(struct platform_device *pdev)
 {
 	struct device *audio_cb_dev;
 
@@ -811,7 +822,7 @@ static int msm_audio_ion_remove(struct platform_device *pdev)
 
 	msm_audio_ion_data.smmu_enabled = 0;
 	msm_audio_ion_data.device_status = 0;
-	return 0;
+	return;
 }
 
 static struct platform_driver msm_audio_ion_driver = {

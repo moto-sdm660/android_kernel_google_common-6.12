@@ -4726,7 +4726,7 @@ fail_pdata_nomem:
 	return rc;
 }
 
-static int msm_auxpcm_dev_remove(struct platform_device *pdev)
+static void msm_auxpcm_dev_remove(struct platform_device *pdev)
 {
 	struct msm_dai_q6_auxpcm_dai_data *dai_data;
 
@@ -4738,7 +4738,7 @@ static int msm_auxpcm_dev_remove(struct platform_device *pdev)
 	kfree(dai_data);
 	kfree(pdev->dev.platform_data);
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_auxpcm_dev_dt_match[] = {
@@ -6554,10 +6554,10 @@ rtn:
 	return rc;
 }
 
-static int msm_dai_q6_mi2s_dev_remove(struct platform_device *pdev)
+static void msm_dai_q6_mi2s_dev_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
+	return;
 }
 
 static int msm_dai_q6_dai_meta_mi2s_probe(struct snd_soc_dai *dai)
@@ -7209,10 +7209,10 @@ rtn:
 	return rc;
 }
 
-static int msm_dai_q6_meta_mi2s_dev_remove(struct platform_device *pdev)
+static void msm_dai_q6_meta_mi2s_dev_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
+	return;
 }
 
 static const struct snd_soc_component_driver msm_dai_q6_component = {
@@ -7473,10 +7473,10 @@ register_uplink_capture:
 	return rc;
 }
 
-static int msm_dai_q6_dev_remove(struct platform_device *pdev)
+static void msm_dai_q6_dev_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_dai_q6_dev_dt_match[] = {
@@ -7512,10 +7512,10 @@ static int msm_dai_q6_probe(struct platform_device *pdev)
 	return rc;
 }
 
-static int msm_dai_q6_remove(struct platform_device *pdev)
+static void msm_dai_q6_remove(struct platform_device *pdev)
 {
 	of_platform_depopulate(&pdev->dev);
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_dai_q6_dt_match[] = {
@@ -7547,9 +7547,9 @@ static int msm_dai_mi2s_q6_probe(struct platform_device *pdev)
 	return rc;
 }
 
-static int msm_dai_mi2s_q6_remove(struct platform_device *pdev)
+static void msm_dai_mi2s_q6_remove(struct platform_device *pdev)
 {
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_dai_mi2s_dt_match[] = {
@@ -7653,10 +7653,10 @@ static int msm_dai_q6_spdif_dev_probe(struct platform_device *pdev)
 	return rc;
 }
 
-static int msm_dai_q6_spdif_dev_remove(struct platform_device *pdev)
+static void msm_dai_q6_spdif_dev_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_dai_q6_spdif_dt_match[] = {
@@ -7885,9 +7885,9 @@ rtn:
 	return rc;
 }
 
-static int msm_dai_tdm_q6_remove(struct platform_device *pdev)
+static void msm_dai_tdm_q6_remove(struct platform_device *pdev)
 {
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_dai_tdm_dt_match[] = {
@@ -12201,7 +12201,7 @@ rtn:
 	return rc;
 }
 
-static int msm_dai_q6_tdm_dev_remove(struct platform_device *pdev)
+static void msm_dai_q6_tdm_dev_remove(struct platform_device *pdev)
 {
 	struct msm_dai_q6_tdm_dai_data *dai_data =
 		dev_get_drvdata(&pdev->dev);
@@ -12210,7 +12210,7 @@ static int msm_dai_q6_tdm_dev_remove(struct platform_device *pdev)
 
 	kfree(dai_data);
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_dai_q6_tdm_dev_dt_match[] = {
@@ -13123,10 +13123,10 @@ static int msm_dai_q6_cdc_dma_dev_probe(struct platform_device *pdev)
 	return -ENODEV;
 }
 
-static int msm_dai_q6_cdc_dma_dev_remove(struct platform_device *pdev)
+static void msm_dai_q6_cdc_dma_dev_remove(struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_dai_q6_cdc_dma_dev_dt_match[] = {
@@ -13161,10 +13161,10 @@ static int msm_dai_cdc_dma_q6_probe(struct platform_device *pdev)
 	return rc;
 }
 
-static int msm_dai_cdc_dma_q6_remove(struct platform_device *pdev)
+static void msm_dai_cdc_dma_q6_remove(struct platform_device *pdev)
 {
 	of_platform_depopulate(&pdev->dev);
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_dai_cdc_dma_dt_match[] = {

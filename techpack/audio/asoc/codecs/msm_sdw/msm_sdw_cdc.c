@@ -2102,7 +2102,7 @@ err_sdw_cdc:
 	return ret;
 }
 
-static int msm_sdw_remove(struct platform_device *pdev)
+static void msm_sdw_remove(struct platform_device *pdev)
 {
 	struct msm_sdw_priv *msm_sdw;
 	int count;
@@ -2122,7 +2122,7 @@ static int msm_sdw_remove(struct platform_device *pdev)
 
 	devm_kfree(&pdev->dev, msm_sdw);
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_sdw_codec_dt_match[] = {
