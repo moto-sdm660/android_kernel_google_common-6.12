@@ -348,7 +348,36 @@ late_initcall(payton_reboot_init);
 #define PAYTON_RESTART_BOOTLOADER	0x77665500
 
 static bool payton_reset_to_bootloader;
-core_param(payton_reset_to_bootloader, payton_reset_to_bootloader, bool, 0644);
+
+/*
+ * Written as soon as the command line is parsed (setup_arch), not from an
+ * initcall: a hang or reset before the initcalls must land in the bootloader
+ * too, with the RAM (and the pstore console in it) intact.
+ */
+static int __init payton_reset_to_bootloader_early(char *arg)
+{
+	void __iomem *imem;
+
+	payton_reset_to_bootloader = true;
+	imem = early_memremap(PAYTON_IMEM_RESTART_REASON, 4);
+	if (imem) {
+		writel(PAYTON_RESTART_BOOTLOADER, imem);
+		dcache_clean_inval_poc((unsigned long)imem,
+				       (unsigned long)imem + 4);
+		early_memunmap(imem, 4);
+	}
+	return 0;
+}
+early_param("payton_reset_to_bootloader", payton_reset_to_bootloader_early);
+
+/*
+ * payton_panic_on_reboot=1: every restart request (adb reboot, init, sysrq,
+ * orderly reboot after a thermal event...) panics first, so that it goes
+ * through the same path as a crash: kmsg and console to pstore, warm reset,
+ * bootloader. Used by machine_restart().
+ */
+bool payton_panic_on_reboot;
+core_param(payton_panic_on_reboot, payton_panic_on_reboot, bool, 0644);
 
 static int __init payton_restart_reason_init(void)
 {

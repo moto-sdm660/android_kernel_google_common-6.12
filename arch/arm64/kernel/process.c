@@ -15,6 +15,8 @@
 #include <linux/sched/task.h>
 #include <linux/sched/task_stack.h>
 #include <linux/kernel.h>
+#include <linux/panic.h>
+#include <linux/payton_dbg.h>
 #include <linux/mman.h>
 #include <linux/mm.h>
 #include <linux/nospec.h>
@@ -129,6 +131,10 @@ void machine_power_off(void)
  */
 void machine_restart(char *cmd)
 {
+	/* payton_panic_on_reboot: a restart request is a panic (not when already in one) */
+	if (payton_panic_on_reboot && atomic_read(&panic_cpu) == -1)
+		panic("payton: restart requested (cmd=%s)", cmd ? cmd : "none");
+
 	/* Disable interrupts first */
 	local_irq_disable();
 	smp_send_stop();
