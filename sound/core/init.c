@@ -92,7 +92,7 @@ EXPORT_SYMBOL(snd_mixer_oss_notify_callback);
 static void snd_card_id_read(struct snd_info_entry *entry,
 			     struct snd_info_buffer *buffer)
 {
-	snd_iprintf(buffer, "%s\n", entry->card->id);
+	snd_iprintf(buffer, "%s\n", ((struct snd_card *)entry->private_data)->id);
 }
 
 static ssize_t snd_card_state_read(struct snd_info_entry *entry,
@@ -105,7 +105,7 @@ static ssize_t snd_card_state_read(struct snd_info_entry *entry,
 	/* make sure offline is updated prior to wake up */
 	rmb();
 	len = snprintf(buffer, sizeof(buffer), "%s\n",
-		       entry->card->offline ? "OFFLINE" : "ONLINE");
+		       ((struct snd_card *)entry->private_data)->offline ? "OFFLINE" : "ONLINE");
 	return simple_read_from_buffer(buf, count, &pos, buffer, len);
 }
 
@@ -113,8 +113,8 @@ static unsigned int snd_card_state_poll(struct snd_info_entry *entry,
 					void *private_data, struct file *file,
 					poll_table *wait)
 {
-	poll_wait(file, &entry->card->offline_poll_wait, wait);
-	if (xchg(&entry->card->offline_change, 0))
+	poll_wait(file, &((struct snd_card *)entry->private_data)->offline_poll_wait, wait);
+	if (xchg(&((struct snd_card *)entry->private_data)->offline_change, 0))
 		return POLLIN | POLLPRI | POLLRDNORM;
 	else
 		return 0;
@@ -134,6 +134,7 @@ static int init_info_for_card(struct snd_card *card)
 		dev_dbg(card->dev, "unable to create card entry\n");
 		return -ENOMEM;
 	}
+	entry->private_data = card;
 	entry->c.text.read = snd_card_id_read;
 	card->proc_id = entry;
 
@@ -144,6 +145,7 @@ static int init_info_for_card(struct snd_card *card)
 		card->proc_id = NULL;
 		return -ENOMEM;
 	}
+	entry_state->private_data = card;
 	entry_state->size = SND_CARD_STATE_MAX_LEN;
 	entry_state->content = SNDRV_INFO_CONTENT_DATA;
 	entry_state->c.ops = &snd_card_state_proc_ops;
@@ -209,6 +211,16 @@ int snd_device_alloc(struct device **dev_p, struct snd_card *card)
 	return 0;
 }
 EXPORT_SYMBOL_GPL(snd_device_alloc);
+
+/* msm-4.19: initialize a struct device embedded in a sound device object */
+void snd_device_initialize(struct device *dev, struct snd_card *card)
+{
+	device_initialize(dev);
+	if (card)
+		dev->parent = &card->card_dev;
+	dev->class = &sound_class;
+}
+EXPORT_SYMBOL_GPL(snd_device_initialize);
 
 static int snd_card_init(struct snd_card *card, struct device *parent,
 			 int idx, const char *xid, struct module *module,
@@ -401,6 +413,7 @@ static int snd_card_init(struct snd_card *card, struct device *parent,
 	init_waitqueue_head(&card->remove_sleep);
 	card->sync_irq = -1;
 
+	init_waitqueue_head(&card->offline_poll_wait);
 	device_initialize(&card->card_dev);
 	card->card_dev.parent = parent;
 	card->card_dev.class = &sound_class;
@@ -984,6 +997,7 @@ int snd_card_register(struct snd_card *card)
 		}
 		snd_cards[card->number] = card;
 	}
+	init_info_for_card(card);
 	err = snd_info_card_register(card);
 	if (err < 0)
 		return err;
@@ -1189,6 +1203,35 @@ int snd_card_file_remove(struct snd_card *card, struct file *file)
 }
 EXPORT_SYMBOL(snd_card_file_remove);
 
+/**
+ * snd_card_change_online_state - mark card's online/offline state
+ * @card: Card to mark
+ * @online: whether online of offline
+ *
+ * Mutes the DAI DAC.
+ */
+void snd_card_change_online_state(struct snd_card *card, int online)
+{
+	pr_debug("snd card %s state change %d -> %d\n",
+		   card->shortname, !card->offline, online);
+	card->offline = !online;
+	/* make sure offline is updated prior to wake up */
+	wmb();
+	xchg(&card->offline_change, 1);
+	wake_up_interruptible(&card->offline_poll_wait);
+}
+EXPORT_SYMBOL(snd_card_change_online_state);
+
+/**
+ * snd_card_is_online_state - return true if card is online state
+ * @card: Card to query
+ */
+bool snd_card_is_online_state(struct snd_card *card)
+{
+	return !card->offline;
+}
+EXPORT_SYMBOL(snd_card_is_online_state);
+
 #ifdef CONFIG_PM
 /**
  * snd_power_ref_and_wait - wait until the card gets powered up
@@ -1217,17 +1260,6 @@ int snd_power_ref_and_wait(struct snd_card *card)
 	return card->shutdown ? -ENODEV : 0;
 }
 EXPORT_SYMBOL_GPL(snd_power_ref_and_wait);
-EXPORT_SYMBOL(snd_card_change_online_state);
-
-/**
- * snd_card_is_online_state - return true if card is online state
- * @card: Card to query
- */
-bool snd_card_is_online_state(struct snd_card *card)
-{
-	return !card->offline;
-}
-EXPORT_SYMBOL(snd_card_is_online_state);
 
 /**
  * snd_power_wait - wait until the card gets powered up (old form)

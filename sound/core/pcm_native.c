@@ -1451,7 +1451,7 @@ static int snd_pcm_pre_start(struct snd_pcm_substream *substream,
 	trace_android_vh_snd_pcm_check_no_buffer(substream, &no_buffer);
 
 	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK &&
-	    !no_buffer &&
+	    !no_buffer && !substream->hw_no_buffer &&
 	    !snd_pcm_playback_data(substream))
 		return -EPIPE;
 	runtime->trigger_tstamp_latched = false;

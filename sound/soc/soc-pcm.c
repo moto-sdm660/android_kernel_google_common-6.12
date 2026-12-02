@@ -497,6 +497,39 @@ static int soc_pcm_components_close(struct snd_pcm_substream *substream,
  * then initialized and any private data can be allocated. This also calls
  * startup for the cpu DAI, component, machine and codec DAI.
  */
+/* msm-4.19 no-host DAI links: a PAGE_SIZE coherent buffer for the runtime */
+static int snd_pcm_set_dma_type_alloc(struct snd_pcm_substream *substream,
+				      size_t size)
+{
+	struct snd_pcm_runtime *runtime = substream->runtime;
+	struct snd_dma_buffer *buf = &substream->dma_buffer;
+	dma_addr_t addr;
+	void *area;
+
+	if (runtime->dma_area)
+		return 0;
+	area = dma_alloc_coherent(buf->dev.dev, size, &addr, GFP_KERNEL);
+	if (!area)
+		return -ENOMEM;
+	buf->area = area;
+	buf->addr = addr;
+	buf->bytes = size;
+	snd_pcm_set_runtime_buffer(substream, buf);
+	runtime->dma_bytes = size;
+	return 1;
+}
+
+static void snd_pcm_free_dma_type(struct snd_pcm_substream *substream)
+{
+	struct snd_dma_buffer *buf = &substream->dma_buffer;
+
+	if (!buf->area)
+		return;
+	dma_free_coherent(buf->dev.dev, buf->bytes, buf->area, buf->addr);
+	buf->area = NULL;
+	snd_pcm_set_runtime_buffer(substream, NULL);
+}
+
 static int soc_pcm_open(struct snd_pcm_substream *substream)
 {
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
@@ -1076,13 +1109,10 @@ static int soc_pcm_hw_params(struct snd_pcm_substream *substream,
 	if (rtd->dai_link->no_host_mode == SND_SOC_DAI_LINK_NO_HOST) {
 		substream->dma_buffer.dev.type = SNDRV_DMA_TYPE_DEV;
 		substream->dma_buffer.dev.dev = rtd->dev;
-		substream->dma_buffer.dev.dev->coherent_dma_mask =
-					DMA_BIT_MASK(sizeof(dma_addr_t) * 8);
+		substream->dma_buffer.dev.dev->coherent_dma_mask = DMA_BIT_MASK(64);
 		substream->dma_buffer.private_data = NULL;
 
-		arch_setup_dma_ops(substream->dma_buffer.dev.dev,
-				   0, 0, NULL, 0);
-		ret = snd_pcm_lib_malloc_pages(substream, PAGE_SIZE);
+		ret = snd_pcm_set_dma_type_alloc(substream, PAGE_SIZE);
 		if (ret < 0)
 			goto component_err;
 	}
@@ -1169,7 +1199,7 @@ static int soc_pcm_hw_free(struct snd_pcm_substream *substream)
 		cpu_dai->driver->ops->hw_free(substream, cpu_dai);
 
 	if (rtd->dai_link->no_host_mode == SND_SOC_DAI_LINK_NO_HOST)
-		snd_pcm_lib_free_pages(substream);
+		snd_pcm_free_dma_type(substream);
 	mutex_unlock(&rtd->pcm_mutex);
 	return 0;
 }
@@ -1351,7 +1381,7 @@ static int dpcm_be_connect(struct snd_soc_pcm_runtime *fe,
 
 #ifdef CONFIG_DEBUG_FS
 	if (fe->debugfs_dpcm_root)
-		dpcm->debugfs_state = debugfs_create_u32(be->dai_link->name, 0644,
+		debugfs_create_u32(be->dai_link->name, 0644,
 				fe->debugfs_dpcm_root, &dpcm->state);
 #endif
 	return 1;

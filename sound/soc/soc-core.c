@@ -213,7 +213,7 @@ static void soc_init_card_debugfs(struct snd_soc_card *card)
 		return;
 	}
 
-	card->debugfs_pop_time = debugfs_create_u32("dapm_pop_time", 0644,
+	debugfs_create_u32("dapm_pop_time", 0644,
 						    card->debugfs_card_root,
 						    &card->pop_time);
 	if (!card->debugfs_pop_time)
@@ -445,7 +445,7 @@ int snd_soc_suspend(struct device *dev)
 	/* Due to the resume being scheduled into a workqueue we could
 	* suspend before that's finished - wait for it to complete.
 	 */
-	snd_power_wait(card->snd_card, SNDRV_CTL_POWER_D0);
+	snd_power_wait(card->snd_card);
 
 	/* we're going to block userspace touching us until resume completes */
 	snd_power_change_state(card->snd_card, SNDRV_CTL_POWER_D3hot);
@@ -2263,12 +2263,11 @@ static int soc_cleanup_card_resources(struct snd_soc_card *card)
 }
 
 /* removes a socdev */
-static int soc_remove(struct platform_device *pdev)
+static void soc_remove(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = platform_get_drvdata(pdev);
 
 	snd_soc_unregister_card(card);
-	return 0;
 }
 
 int snd_soc_poweroff(struct device *dev)
