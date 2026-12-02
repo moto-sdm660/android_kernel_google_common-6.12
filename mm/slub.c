@@ -18,6 +18,7 @@
 #include <linux/swab.h>
 #include <linux/bitops.h>
 #include <linux/slab.h>
+#include <linux/payton_dbg.h>
 #include "slab.h"
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
@@ -1110,6 +1111,12 @@ static void print_trailer(struct kmem_cache *s, struct slab *slab, u8 *p)
 	u8 *addr = slab_address(slab);
 
 	print_tracking(s, p);
+
+	/* BRING-UP: stop here, with who allocated and freed it on the screen */
+	if (payton_panic_on_reboot) {
+		add_taint(TAINT_DIE, LOCKDEP_STILL_OK);	/* no stack dump on top */
+		panic("BRING-UP slub corruption in %s", s->name);
+	}
 
 	print_slab_info(slab);
 
