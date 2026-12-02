@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
+/* BISECT: only msm-cam and cam_smmu enabled, every hardware block and sensor off */
 /*
  * Cameras of the Moto X4 (payton) for the msm-4.19 camera 2.0 (legacy)
  * drivers: CAMSS blocks, CCI, SMMU context banks and the three sensors.
@@ -56,7 +57,7 @@
 		compatible = "qcom,msm-cam";
 		reg = <0xca00000 0x4000>;
 		reg-names = "msm-cam";
-		status = "ok";
+		status = "okay";
 		bus-vectors = "suspend", "svs", "nominal", "turbo";
 		qcom,bus-votes = <0 150000000 320000000 320000000>;
 	};
@@ -96,7 +97,7 @@
 			"csiphy_ahb2crif";
 		qcom,clock-rates = <0 0 0 0 0 0 310000000 0 0 269333333 0
 			0 200000000 0 0>;
-		status = "ok";
+		status = "disabled";
 	};
 
 	qcom,csiphy@c825000 {
@@ -134,7 +135,7 @@
 			"csiphy_ahb2crif";
 		qcom,clock-rates = <0 0 0 0 0 0 310000000 0 0 269333333 0
 			0 200000000 0 0>;
-		status = "ok";
+		status = "disabled";
 	};
 
 	qcom,csiphy@c826000 {
@@ -172,7 +173,7 @@
 			"csiphy_ahb2crif";
 		qcom,clock-rates = <0 0 0 0 0 0 310000000 0 0 269333333 0
 			0 200000000 0 0>;
-		status = "ok";
+		status = "disabled";
 	};
 
 	qcom,csid@ca30000  {
@@ -213,7 +214,7 @@
 			"csi_pix_clk", "cphy_csid_clk";
 		qcom,clock-rates = <0 0 0 0 0 0 0 310000000 200000000
 			0 0 0 0 0>;
-		status = "ok";
+		status = "disabled";
 	};
 
 	qcom,csid@ca30400 {
@@ -254,7 +255,7 @@
 			"csi_pix_clk", "cphy_csid_clk";
 		qcom,clock-rates = <0 0 0 0 0 0 0 310000000 200000000
 			 0 0 0 0 0>;
-		status = "ok";
+		status = "disabled";
 	};
 
 	qcom,csid@ca30800 {
@@ -295,7 +296,7 @@
 			"csi_pix_clk", "cphy_csid_clk";
 		qcom,clock-rates = <0 0 0 0 0 0 0 310000000 200000000
 			 0 0 0 0 0>;
-		status = "ok";
+		status = "disabled";
 	};
 
 	qcom,csid@ca30c00 {
@@ -336,13 +337,13 @@
 			"csi_pix_clk", "cphy_csid_clk";
 		qcom,clock-rates = <0 0 0 0 0 0 0 310000000 200000000
 			 0 0 0 0 0>;
-		status = "ok";
+		status = "disabled";
 	};
 
 	qcom,cam_smmu {
 		compatible = "qcom,msm-cam-smmu";
 		qcom,iommu-dma-addr-pool = <0x00020000 0x78000000>;
-		status = "ok";
+		status = "okay";
 
 		msm_cam_smmu_cb1 {
 			compatible = "qcom,msm-cam-smmu-cb";
@@ -428,7 +429,7 @@
 			<0x584 0x55555555>,
 			<0x588 0x55555555>,
 			<0x58c 0x55555555>;
-		status = "ok";
+		status = "disabled";
 		qcom,msm-bus,name = "msm_camera_cpp";
 		qcom,msm-bus,num-cases = <2>;
 		qcom,msm-bus,num-paths = <1>;
@@ -542,7 +543,7 @@
 			"NO_SET_RATE", "NO_SET_RATE",
 			"INIT_RATE",
 			"NO_SET_RATE", "NO_SET_RATE";
-		status = "ok";
+		status = "disabled";
 	};
 
 	vfe0: qcom,vfe0@ca10000 {
@@ -583,7 +584,7 @@
 		qcom,clock-rates = <0 0 0 0 0 0 0 404000000 0 0 0 0 0 0
 					0 0 0 0 0 0 0 480000000 0 0 0 0 0 0
 					0 0 0 0 0 0 0 576000000 0 0 0 0 0 0>;
-		status = "ok";
+		status = "disabled";
 		qos-entries = <8>;
 		qos-regs = <0x404 0x408 0x40c 0x410 0x414 0x418
 			0x41c 0x420>;
@@ -666,7 +667,7 @@
 		qcom,clock-rates = <0 0 0 0 0 0 0 404000000 0 0 0 0 0 0
 					0 0 0 0 0 0 0 480000000 0 0 0 0 0 0
 					0 0 0 0 0 0 0 576000000 0 0 0 0 0 0>;
-		status = "ok";
+		status = "disabled";
 		qos-entries = <8>;
 		qos-regs = <0x404 0x408 0x40c 0x410 0x414 0x418
 			0x41c 0x420>;
@@ -725,7 +726,7 @@
 		reg-names = "cci";
 		interrupts = <GIC_SPI 295 IRQ_TYPE_LEVEL_HIGH>;
 		interrupt-names = "cci";
-		status = "ok";
+		status = "disabled";
 		mmagic-supply = <&gdsc_bimc_smmu>;
 		gdscr-supply = <&gdsc_camss_top>;
 		qcom,cam-vreg-name = "mmagic", "gdscr";
@@ -810,7 +811,7 @@
 		qcom,msm-bus,num-paths = <1>;
 		qcom,msm-bus,vectors-KBps = <62 512 0 0>,
 			<62 512 1200000 1200000>;
-		status = "ok";
+		status = "disabled";
 	};
 
 	qcom,jpeg@caa0000 {
@@ -852,7 +853,7 @@
 		qcom,msm-bus,vectors-KBps = <62 512 0 0>,
 			<62 512 1200000 1200000>;
 		qcom,max-ds-factor = <128>;
-		status = "ok";
+		status = "disabled";
 	};
 };
 
@@ -868,7 +869,7 @@
 	qcom,hw-trdhld = <6>;
 	qcom,hw-tsp = <3>;
 	qcom,cci-clk-src = <37500000>;
-	status = "ok";
+	status = "disabled";
 };
 
 &i2c_freq_400Khz {
@@ -883,7 +884,7 @@
 	qcom,hw-trdhld = <6>;
 	qcom,hw-tsp = <3>;
 	qcom,cci-clk-src = <37500000>;
-	status = "ok";
+	status = "disabled";
 };
 
 &i2c_freq_custom {
@@ -898,7 +899,7 @@
 	qcom,hw-trdhld = <6>;
 	qcom,hw-tsp = <3>;
 	qcom,cci-clk-src = <37500000>;
-	status = "ok";
+	status = "disabled";
 };
 
 &i2c_freq_1Mhz {
@@ -913,7 +914,7 @@
 	qcom,hw-trdhld = <3>;
 	qcom,hw-tsp = <3>;
 	qcom,cci-clk-src = <37500000>;
-	status = "ok";
+	status = "disabled";
 };
 
 /*
@@ -936,7 +937,7 @@
 		qcom,flash-source = <&pm660l_flash0 &pm660l_flash1>;
 		qcom,torch-source = <&pm660l_torch0 &pm660l_torch1>;
 		qcom,switch-source = <&pm660l_switch0>;
-		status = "ok";
+		status = "disabled";
 	};
 
 	led_flash1: qcom,camera-flash@1 {
@@ -945,7 +946,7 @@
 		qcom,flash-source = <&pm660l_flash2>;
 		qcom,torch-source = <&pm660l_torch2>;
 		qcom,switch-source = <&pm660l_switch1>;
-		status = "ok";
+		status = "disabled";
 	};
 };
 
@@ -998,7 +999,7 @@
 		qcom,sensor-position = <0>;
 		qcom,sensor-mode = <0>;
 		qcom,cci-master = <0>;
-		status = "ok";
+		status = "disabled";
 		clocks = <&mmcc MCLK0_CLK_SRC>,
 				<&mmcc CAMSS_MCLK0_CLK>;
 		clock-names = "cam_src_clk", "cam_clk";
@@ -1040,7 +1041,7 @@
 		qcom,sensor-position = <0>;
 		qcom,sensor-mode = <0>;
 		qcom,cci-master = <1>;
-		status = "ok";
+		status = "disabled";
 		clocks = <&mmcc MCLK3_CLK_SRC>,
 			<&mmcc CAMSS_MCLK3_CLK>;
 		clock-names = "cam_src_clk", "cam_clk";
@@ -1082,7 +1083,7 @@
 		qcom,sensor-position = <1>;
 		qcom,sensor-mode = <0>;
 		qcom,cci-master = <1>;
-		status = "ok";
+		status = "disabled";
 		clocks = <&mmcc MCLK1_CLK_SRC>,
 			<&mmcc CAMSS_MCLK1_CLK>;
 		clock-names = "cam_src_clk", "cam_clk";
@@ -1131,7 +1132,7 @@
 		qcom,sensor-position = <0>;
 		qcom,sensor-mode = <0>;
 		qcom,cci-master = <0>;
-		status = "ok";
+		status = "disabled";
 		clocks = <&mmcc MCLK0_CLK_SRC>,
 				<&mmcc CAMSS_MCLK0_CLK>;
 		clock-names = "cam_src_clk", "cam_clk";
@@ -1178,7 +1179,7 @@
 		qcom,sensor-position = <0>;
 		qcom,sensor-mode = <0>;
 		qcom,cci-master = <1>;
-		status = "ok";
+		status = "disabled";
 		clocks = <&mmcc MCLK3_CLK_SRC>,
 			<&mmcc CAMSS_MCLK3_CLK>;
 		clock-names = "cam_src_clk", "cam_clk";
@@ -1225,7 +1226,7 @@
 		qcom,sensor-position = <1>;
 		qcom,sensor-mode = <0>;
 		qcom,cci-master = <1>;
-		status = "ok";
+		status = "disabled";
 		clocks = <&mmcc MCLK1_CLK_SRC>,
 			<&mmcc CAMSS_MCLK1_CLK>;
 		clock-names = "cam_src_clk", "cam_clk";
@@ -1241,7 +1242,7 @@
 		qcom,src-sel = <0>;             /* GPIO */
 		qcom,invert = <0>;              /* Invert */
 		qcom,master-en = <1>;           /* Enable GPIO */
-		status = "ok";
+		status = "disabled";
 	};
 
 	gpio@c200 { /* GPIO3 -CAMERA SENSOR 1 VDIG*/
@@ -1251,7 +1252,7 @@
 		qcom,src-sel = <0>;             /* GPIO */
 		qcom,invert = <0>;              /* Invert */
 		qcom,master-en = <1>;           /* Enable GPIO */
-		status = "ok";
+		status = "disabled";
 	};
 
 	gpio@c700 { /* GPIO8 -CAMERA SENSOR 2 VDIG*/
@@ -1261,7 +1262,7 @@
 		qcom,src-sel = <0>;             /* GPIO */
 		qcom,invert = <0>;              /* Invert */
 		qcom,master-en = <1>;           /* Enable GPIO */
-		status = "ok";
+		status = "disabled";
 	};
 };
 
