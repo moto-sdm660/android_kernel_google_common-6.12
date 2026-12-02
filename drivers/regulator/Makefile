@@ -208,3 +208,4 @@ obj-$(CONFIG_REGULATOR_MEM_ACC) += mem-acc-regulator.o
 obj-$(CONFIG_REGULATOR_CPR3) += cpr3-regulator.o cpr3-util.o
 obj-$(CONFIG_REGULATOR_CPRH_KBSS) += cprh-kbss-regulator.o
 ccflags-$(CONFIG_REGULATOR_CPR3) += -include linux/strlcpy_compat.h -Wno-error
+obj-$(CONFIG_REGULATOR_GENPD) += genpd-regulator.o

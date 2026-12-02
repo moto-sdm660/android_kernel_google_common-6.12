@@ -1722,6 +1722,10 @@ config REGULATOR_QCOM_LABIBB
 
 endif
 
+config REGULATOR_GENPD
+	tristate "Regulator on top of a power domain (GDSC)"
+	depends on PM && OF
+
 config REGULATOR_MEM_ACC
 	tristate "QTI Memory accelerator regulator driver"
 
