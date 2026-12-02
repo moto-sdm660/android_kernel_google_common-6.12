@@ -13,10 +13,11 @@
 /delete-node/ &cci;
 
 &{/soc} {
+	/* mmcc-sdm660 has no domain for it: the SMMU is kept on through its clocks */
 	gdsc_bimc_smmu: gdsc-bimc-smmu {
-		compatible = "payton,genpd-regulator";
+		compatible = "regulator-fixed";
 		regulator-name = "gdsc_bimc_smmu";
-		power-domains = <&mmcc BIMC_SMMU_GDSC>;
+		regulator-always-on;
 	};
 
 	gdsc_camss_top: gdsc-camss-top {

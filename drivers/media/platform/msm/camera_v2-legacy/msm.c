@@ -1380,6 +1380,8 @@ static int msm_probe(struct platform_device *pdev)
 	pvdev->vdev->ioctl_ops = &g_msm_ioctl_ops;
 	pvdev->vdev->minor     = -1;
 	pvdev->vdev->vfl_type  = VFL_TYPE_GRABBER;
+	/* mandatory since 5.x for everything but sub devices */
+	pvdev->vdev->device_caps = V4L2_CAP_VIDEO_CAPTURE | V4L2_CAP_STREAMING;
 	rc = video_register_device(pvdev->vdev,
 		VFL_TYPE_GRABBER, -1);
 	if (WARN_ON(rc < 0))
@@ -1444,6 +1446,7 @@ video_fail:
 	kfree_sensitive(pvdev);
 pvdev_fail:
 	kfree_sensitive(msm_v4l2_dev);
+	msm_v4l2_dev = NULL;
 probe_end:
 	return rc;
 }
