@@ -3714,12 +3714,6 @@ static int fastrpc_rpmsg_probe(struct rpmsg_device *rpdev)
 	int err = 0;
 	int cid = -1;
 
-	/* DEBUG payton: the ADSP dies in frpck_0_0 (PC=f0241640) on the first invoke of adsprpcd */
-	if (!IS_ERR_OR_NULL(rpdev)) {
-		dev_err(&rpdev->dev, "payton: fastrpc channel not opened (ADSP crashes on the first invoke)\n");
-		return -ENODEV;
-	}
-
 	VERIFY(err, !IS_ERR_OR_NULL(rpdev));
 	if (err)
 		return -EINVAL;
