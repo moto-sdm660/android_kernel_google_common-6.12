@@ -26,6 +26,7 @@ config SND_SOC_TECHPACK_SDM660
 	bool "msm-4.19 audio techpack for SDM660"
 	depends on ARCH_QCOM && SLIMBUS_MSM_LEGACY && QCOM_QMI_HELPERS && RPMSG
 	select SND_SOC_COMPRESS
+	select SND_HWDEP
 	help
 	  Build the msm-4.19 audio techpack (APR, the QDSP6 AFE/ASM/ADM/voice
 	  services, the SDM660 machine driver...) into the kernel, configured

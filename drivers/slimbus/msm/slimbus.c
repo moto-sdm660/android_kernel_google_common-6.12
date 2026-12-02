@@ -63,7 +63,7 @@ const struct slim_device_id *slim_get_device_id(const struct slim_device *sdev)
 }
 EXPORT_SYMBOL(slim_get_device_id);
 
-static int slim_device_match(struct device *dev, struct device_driver *driver)
+static int slim_device_match(struct device *dev, const struct device_driver *driver)
 {
 	struct slim_device *slim_dev;
 	struct slim_driver *drv = to_slim_driver(driver);
@@ -151,6 +151,8 @@ static const struct dev_pm_ops slimbus_pm = {
 		NULL
 		)
 };
+static bool slim_bus_registered;
+
 struct bus_type slimbus_type = {
 	.name		= "slimbus",
 	.match		= slim_device_match,
@@ -173,6 +175,8 @@ static int __init slimbus_init(void)
 	int retval;
 
 	retval = bus_register(&slimbus_type);
+	if (!retval)
+		slim_bus_registered = true;
 	if (!retval)
 		retval = device_register(&slimbus_dev);
 
@@ -467,7 +471,7 @@ static int slim_register_controller(struct slim_controller *ctrl)
 	int ret = 0;
 
 	/* Can't register until after driver model init */
-	if (WARN_ON(!slimbus_type.p)) {
+	if (WARN_ON(!slim_bus_registered)) {
 		ret = -EPROBE_DEFER;
 		goto out_list;
 	}

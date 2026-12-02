@@ -63,9 +63,9 @@ static bool skip_irq = true;
 static int msm_sdw_config_ear_spkr_gain(struct snd_soc_component *component,
 					int event, int gain_reg);
 static int msm_sdw_config_compander(struct snd_soc_component *, int, int);
-static int msm_sdw_mclk_enable(struct msm_sdw_priv *msm_sdw,
+int msm_sdw_mclk_enable(struct msm_sdw_priv *msm_sdw,
 			       int mclk_enable, bool dapm);
-static int msm_int_enable_sdw_cdc_clk(struct msm_sdw_priv *msm_sdw,
+int msm_int_enable_sdw_cdc_clk(struct msm_sdw_priv *msm_sdw,
 				      int enable, bool dapm);
 
 enum {
@@ -209,7 +209,7 @@ static int msm_enable_sdw_npl_clk(struct msm_sdw_priv *msm_sdw, int enable)
 	return ret;
 }
 
-static int msm_int_enable_sdw_cdc_clk(struct msm_sdw_priv *msm_sdw,
+int msm_int_enable_sdw_cdc_clk(struct msm_sdw_priv *msm_sdw,
 				      int enable, bool dapm)
 {
 	int ret = 0;
@@ -1102,7 +1102,7 @@ static int msm_sdw_vi_feed_mixer_put(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
-static int msm_sdw_mclk_enable(struct msm_sdw_priv *msm_sdw,
+int msm_sdw_mclk_enable(struct msm_sdw_priv *msm_sdw,
 			       int mclk_enable, bool dapm)
 {
 	dev_dbg(msm_sdw->dev, "%s: mclk_enable = %u, dapm = %d clk_users= %d\n",
