@@ -322,14 +322,6 @@
 		ramoops@af000000 {
 			compatible = "ramoops";
 			reg = <0x0 0xaf000000 0x0 0xc0000>;
-			/*
-			 * Not in the linear map, and written in order: with
-			 * write-combining a reset in the middle of an update
-			 * leaves the header inconsistent (start > size) and
-			 * the whole buffer is dropped at the next boot.
-			 */
-			no-map;
-			mem-type = <1>;
 			record-size = <0x20000>;
 			console-size = <0x40000>;
 			pmsg-size = <0x40000>;
