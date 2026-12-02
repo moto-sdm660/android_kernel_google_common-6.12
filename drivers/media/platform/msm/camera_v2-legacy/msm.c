@@ -1085,7 +1085,7 @@ static inline void msm_list_switch(struct list_head *l1,
 
 static int msm_open(struct file *filep)
 {
-	int rc = -1;
+	int rc = (pr_emerg("payton: msm_open (video node) by %s[%d]\n", current->comm, current->pid), -1); /* DEBUG payton */
 	unsigned long flags;
 	struct msm_video_device *pvdev = video_drvdata(filep);
 

@@ -103,6 +103,7 @@ static long msm_sensor_init_subdev_ioctl(struct v4l2_subdev *sd,
 	long rc = 0;
 	struct msm_sensor_init_t *s_init = v4l2_get_subdevdata(sd);
 	CDBG("Enter");
+	pr_emerg("payton: sensor_init ioctl cmd=%x by %s[%d]\n", cmd, current->comm, current->pid); /* DEBUG payton */
 
 	/* Validate input parameters */
 	if (!s_init) {
