@@ -1063,8 +1063,9 @@ static int csid_probe(struct platform_device *pdev)
 	rc = msm_camera_get_clk_info(pdev, &new_csid_dev->csid_clk_info,
 		&new_csid_dev->csid_clk, &new_csid_dev->num_clk);
 	if (rc < 0) {
-		pr_err("%s: msm_camera_get_clk_info failed", __func__);
-		rc = -EFAULT;
+		pr_err("%s: msm_camera_get_clk_info failed (%d)", __func__, rc);
+		if (rc != -EPROBE_DEFER)
+			rc = -EFAULT;
 		goto csid_no_resource;
 	}
 
