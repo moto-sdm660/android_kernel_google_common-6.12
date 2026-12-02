@@ -379,6 +379,33 @@ early_param("payton_reset_to_bootloader", payton_reset_to_bootloader_early);
 bool payton_panic_on_reboot;
 core_param(payton_panic_on_reboot, payton_panic_on_reboot, bool, 0644);
 
+/*
+ * Last line of defence: whoever resets the machine through the restart
+ * handler chain without going through machine_restart() panics here first.
+ */
+#include <linux/reboot.h>
+#include <linux/panic.h>
+
+static int payton_restart_trap(struct notifier_block *nb, unsigned long mode,
+			       void *cmd)
+{
+	if (payton_panic_on_reboot && atomic_read(&panic_cpu) == -1)
+		panic("payton: restart handler called (cmd=%s)",
+		      cmd ? (char *)cmd : "none");
+	return NOTIFY_DONE;
+}
+
+static struct notifier_block payton_restart_nb = {
+	.notifier_call = payton_restart_trap,
+	.priority = 255,
+};
+
+static int __init payton_restart_trap_init(void)
+{
+	return register_restart_handler(&payton_restart_nb);
+}
+early_initcall(payton_restart_trap_init);
+
 static int __init payton_restart_reason_init(void)
 {
 	void __iomem *imem;

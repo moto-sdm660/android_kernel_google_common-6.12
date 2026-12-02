@@ -102,6 +102,8 @@ void machine_shutdown(void)
  */
 void machine_halt(void)
 {
+	if (payton_panic_on_reboot && atomic_read(&panic_cpu) == -1)
+		panic("payton: halt requested");
 	local_irq_disable();
 	smp_send_stop();
 	while (1);
@@ -115,6 +117,8 @@ void machine_halt(void)
  */
 void machine_power_off(void)
 {
+	if (payton_panic_on_reboot && atomic_read(&panic_cpu) == -1)
+		panic("payton: power off requested");
 	local_irq_disable();
 	smp_send_stop();
 	do_kernel_power_off();

@@ -17,6 +17,7 @@
 #define pr_fmt(fmt)    "%s: " fmt, __func__
 
 #include <linux/delay.h>
+#include <linux/payton_dbg.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/device.h>
@@ -2709,6 +2710,11 @@ void rproc_report_crash(struct rproc *rproc, enum rproc_crash_type type)
 		pr_err("NULL rproc pointer\n");
 		return;
 	}
+
+	/* payton bring-up: a remote processor crash is a kernel panic */
+	if (payton_panic_on_reboot)
+		panic("payton: remoteproc %s crashed (%s)", rproc->name,
+		      rproc_crash_to_string(type));
 
 	/* Prevent suspend while the remoteproc is being recovered */
 	pm_stay_awake(rproc->dev.parent);
