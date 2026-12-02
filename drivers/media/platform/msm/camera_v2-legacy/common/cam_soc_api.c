@@ -992,6 +992,24 @@ uint32_t msm_camera_register_bus_client(struct platform_device *pdev,
 
 	of_node = pdev->dev.of_node;
 
+	if (!IS_ENABLED(CONFIG_QCOM_BUS_SCALING)) {
+		/*
+		 * No legacy msm-bus on this kernel: there is no bandwidth to
+		 * vote, but the clients must still register.
+		 */
+		if (g_cv[id].bus_client)
+			return -EINVAL;
+		g_cv[id].dyn_vote = of_property_read_bool(of_node,
+				"qcom,msm-bus-vector-dyn-vote");
+		g_cv[id].pdata = NULL;
+		g_cv[id].bus_client = 1;
+		g_cv[id].vector_index = 0;
+		g_cv[id].num_usecases = 2;
+		g_cv[id].num_paths = 1;
+		mutex_init(&g_cv[id].lock);
+		return 0;
+	}
+
 	if (!g_cv[id].pdata) {
 		rc = of_property_read_u32(of_node, "qcom,msm-bus,num-cases",
 				&num_usecases);
@@ -1063,6 +1081,8 @@ uint32_t msm_camera_update_bus_bw(int id, uint64_t ab, uint64_t ib)
 		pr_err("dynamic update not allowed\n");
 		return -EINVAL;
 	}
+	if (!g_cv[id].pdata)	/* no legacy msm-bus: nothing to vote */
+		return 0;
 
 	mutex_lock(&g_cv[id].lock);
 	idx = g_cv[id].vector_index;
@@ -1098,6 +1118,8 @@ uint32_t msm_camera_update_bus_vector(enum cam_bus_client id,
 	}
 
 	CDBG("Register client ID : %d vector idx: %d,\n", id, vector_index);
+	if (!g_cv[id].pdata)	/* no legacy msm-bus: nothing to vote */
+		return 0;
 	msm_bus_scale_client_update_request(g_cv[id].bus_client,
 		vector_index);
 
