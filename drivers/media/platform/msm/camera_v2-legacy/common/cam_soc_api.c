@@ -48,7 +48,8 @@ static int msm_camera_get_clk_info_internal(struct device *dev,
 {
 	int rc = 0;
 	size_t cnt, tmp;
-	uint32_t *rates, i = 0;
+	uint32_t *rates;
+	int i = 0;	/* signed: the unwind loops count down to 0 */
 	const char *clk_ctl = NULL;
 	bool clock_cntl_support = false;
 	struct device_node *of_node;
@@ -161,6 +162,8 @@ static int msm_camera_get_clk_info_internal(struct device *dev,
 			devm_clk_get(dev, (*clk_info)[i].clk_name);
 		if (IS_ERR((*clk_ptr)[i])) {
 			rc = PTR_ERR((*clk_ptr)[i]);
+			dev_err_probe(dev, rc, "clock %s (%d)\n",
+				(*clk_info)[i].clk_name, i);
 			goto err4;
 		}
 		CDBG("clk ptr[%d] :%pK\n", i, (*clk_ptr)[i]);
