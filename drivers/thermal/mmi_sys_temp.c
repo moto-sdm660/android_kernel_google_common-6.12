@@ -132,7 +132,7 @@ static struct miscdevice mmi_sys_temp_misc = {
 static int mmi_sys_temp_get(struct thermal_zone_device *thermal,
 			    int *temp)
 {
-	struct mmi_sys_temp_sensor *sensor = thermal->devdata;
+	struct mmi_sys_temp_sensor *sensor = thermal_zone_device_priv(thermal);
 
 	if (!sensor)
 		return -EINVAL;
@@ -193,8 +193,9 @@ static int mmi_sys_temp_probe(struct platform_device *pdev)
 
 		sys_temp_dev->sensor[i].temp = DEFAULT_TEMPERATURE;
 		sys_temp_dev->sensor[i].tz_dev =
-		   thermal_zone_device_register(sys_temp_dev->sensor[i].name,
-						0, 0,
+		   thermal_zone_device_register_with_trips(
+						sys_temp_dev->sensor[i].name,
+						NULL, 0,
 						&sys_temp_dev->sensor[i],
 						&mmi_sys_temp_ops,
 						NULL, 0, 0);
@@ -225,7 +226,7 @@ err_thermal_unreg:
 	return ret;
 }
 
-static int mmi_sys_temp_remove(struct platform_device *pdev)
+static void mmi_sys_temp_remove(struct platform_device *pdev)
 {
 	int i;
 	struct mmi_sys_temp_dev *dev =  platform_get_drvdata(pdev);
@@ -236,7 +237,6 @@ static int mmi_sys_temp_remove(struct platform_device *pdev)
 	misc_deregister(&mmi_sys_temp_misc);
 	platform_set_drvdata(pdev, NULL);
 	devm_kfree(&pdev->dev, sys_temp_dev);
-	return 0;
 }
 
 static const struct of_device_id mmi_sys_temp_match_table[] = {

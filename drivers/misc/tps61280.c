@@ -187,8 +187,7 @@ static int tps61280_parse_dt_data(struct i2c_client *client,
 }
 
 
-static int tps61280_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int tps61280_probe(struct i2c_client *client)
 {
 	struct tps61280_chip *tps61280;
 	int ret;

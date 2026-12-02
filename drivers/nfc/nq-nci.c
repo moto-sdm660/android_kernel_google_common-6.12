@@ -1048,7 +1048,7 @@ static long nfc_ioctl(struct file *pfile, unsigned int cmd,
 
 static const struct file_operations nfc_dev_fops = {
 	.owner = THIS_MODULE,
-	.llseek = no_llseek,
+	.llseek = noop_llseek,
 	.read  = nfc_read,
 	.write = nfc_write,
 	.open = nfc_open,
@@ -1504,8 +1504,7 @@ static inline int gpio_input_init(const struct device * const dev,
 	return r;
 }
 
-static int nqx_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int nqx_probe(struct i2c_client *client)
 {
 	int r = 0;
 	int irqn = 0;
@@ -1697,7 +1696,7 @@ static int nqx_probe(struct i2c_client *client,
 		goto err_char_dev_register;
 	}
 
-	nqx_dev->nqx_class = class_create(THIS_MODULE, CLASS_NAME);
+	nqx_dev->nqx_class = class_create(CLASS_NAME);
 	if (IS_ERR(nqx_dev->nqx_class)) {
 		dev_err(&client->dev,
 			"%s: failed to register device class\n", __func__);

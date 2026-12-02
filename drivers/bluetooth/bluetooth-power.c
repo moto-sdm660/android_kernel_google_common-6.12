@@ -1047,7 +1047,7 @@ free_pdata:
 	return ret;
 }
 
-static int bt_power_remove(struct platform_device *pdev)
+static void bt_power_remove(struct platform_device *pdev)
 {
 	dev_dbg(&pdev->dev, "%s\n", __func__);
 
@@ -1058,7 +1058,6 @@ static int bt_power_remove(struct platform_device *pdev)
 
 	kfree(bt_power_pdata);
 
-	return 0;
 }
 
 int bt_register_slimdev(struct device *dev)
@@ -1258,7 +1257,7 @@ static int __init bluetooth_power_init(void)
 		goto chrdev_unreg;
 	}
 
-	bt_class = class_create(THIS_MODULE, "bt-dev");
+	bt_class = class_create("bt-dev");
 	if (IS_ERR(bt_class)) {
 		BT_PWR_ERR("coudn't create class");
 		goto chrdev_unreg;
