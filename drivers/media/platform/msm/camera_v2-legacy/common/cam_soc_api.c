@@ -23,6 +23,8 @@
 #include <linux/delay.h>
 #include <linux/module.h>
 #include <linux/of_platform.h>
+#include <linux/of_irq.h>
+#include <linux/string.h>
 #include <linux/msm-bus.h>
 #include <linux/clk.h>
 #include "cam_soc_api.h"
@@ -769,7 +771,29 @@ struct resource *msm_camera_get_irq(struct platform_device *pdev,
 	}
 
 	CDBG("Get irq for %s\n", irq_name);
-	return platform_get_resource_byname(pdev, IORESOURCE_IRQ, irq_name);
+	{
+		struct resource *r = platform_get_resource_byname(pdev,
+						IORESOURCE_IRQ, irq_name);
+		int i, n = 0;
+		char nm[96] = "";
+
+		if (r || (strcmp(irq_name, "vfe") && strcmp(irq_name, "cpp")))
+			return r;
+		/* BRING-UP: why is there no IRQ resource? */
+		for (i = 0; i < pdev->num_resources; i++) {
+			if (resource_type(&pdev->resource[i]) != IORESOURCE_IRQ)
+				continue;
+			n++;
+			snprintf(nm + strlen(nm), sizeof(nm) - strlen(nm), "%s=%lld ",
+				 pdev->resource[i].name ? pdev->resource[i].name : "?",
+				 (long long)pdev->resource[i].start);
+		}
+		panic("BRING-UP get_irq(%s) on %s: of_irq_get_byname=%d platform_get_irq_byname=%d nres=%u nirq=%d [%s]",
+		      irq_name, dev_name(&pdev->dev),
+		      of_irq_get_byname(pdev->dev.of_node, irq_name),
+		      platform_get_irq_byname_optional(pdev, irq_name),
+		      pdev->num_resources, n, nm);
+	}
 }
 EXPORT_SYMBOL(msm_camera_get_irq);
 
