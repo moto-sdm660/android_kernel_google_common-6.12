@@ -796,6 +796,7 @@
 			<&mmcc BIMC_SMMU_AXI_CLK>,
 			<&mmcc CAMSS_AHB_CLK>,
 			<&mmcc CAMSS_TOP_AHB_CLK>,
+			<&mmcc CAMSS_JPEG0_CLK>,
 			<&mmcc CAMSS_JPEG_AHB_CLK>,
 			<&mmcc CAMSS_JPEG_AXI_CLK >;
 		qcom,clock-rates = <0 0 0 0 0 0 480000000 0 0>;
@@ -839,6 +840,7 @@
 			<&mmcc BIMC_SMMU_AXI_CLK>,
 			<&mmcc CAMSS_AHB_CLK>,
 			<&mmcc CAMSS_TOP_AHB_CLK>,
+			<&mmcc CAMSS_JPEG0_CLK>,
 			<&mmcc CAMSS_JPEG_AHB_CLK>,
 			<&mmcc CAMSS_JPEG_AXI_CLK>;
 		qcom,clock-rates = <0 0 0 0 0 0 480000000 0 0>;
