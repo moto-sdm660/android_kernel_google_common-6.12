@@ -96,6 +96,10 @@ static irqreturn_t ngd_slim_interrupt(int irq, void *d)
 	void __iomem *ngd = dev->base + NGD_BASE(dev->ctrl.nr, dev->ver);
 	u32 stat = readl_relaxed(ngd + NGD_INT_STAT);
 	u32 pstat;
+	static atomic_t payton_n = ATOMIC_INIT(0);
+
+	if (atomic_inc_return(&payton_n) < 30) /* DEBUG payton */
+		pr_emerg("payton: ngd irq stat=%x pstat=%x\n", stat, readl_relaxed(PGD_THIS_EE(PGD_PORT_INT_ST_EEn, dev->ver)));
 
 	if ((stat & NGD_INT_MSG_BUF_CONTE) ||
 		(stat & NGD_INT_MSG_TX_INVAL) || (stat & NGD_INT_DEV_ERR) ||
@@ -1274,9 +1278,11 @@ static void ngd_slim_setup(struct msm_slim_ctrl *dev)
 			msm_slim_deinit_ep(dev, &dev->rx_msgq,
 					   &dev->use_rx_msgqs);
 
+		pr_emerg("payton: ngd sps_init\n"); /* DEBUG payton */
 		msm_slim_sps_init(dev, dev->bam_mem,
 			NGD_BASE(dev->ctrl.nr,
 			dev->ver) + NGD_STATUS, true);
+		pr_emerg("payton: ngd sps_init done\n"); /* DEBUG payton */
 	} else {
 		if (dev->use_rx_msgqs == MSM_MSGQ_DISABLED)
 			goto setup_tx_msg_path;
@@ -1396,6 +1402,7 @@ static int ngd_slim_power_up(struct msm_slim_ctrl *dev, bool mdm_restart)
 			NGD_INT_IE_VE_CHG | NGD_INT_DEV_ERR |
 			NGD_INT_TX_MSG_SENT);
 
+	pr_emerg("payton: ngd power_up state=%d\n", cur_state); /* DEBUG payton */
 	if (!mdm_restart && cur_state == MSM_CTRL_DOWN) {
 		int timeout = wait_for_completion_timeout(&dev->qmi.qmi_comp,
 						HZ);
@@ -1424,6 +1431,7 @@ hw_init_retry:
 		}
 	}
 	retries = 0;
+	pr_emerg("payton: ngd power requested\n"); /* DEBUG payton */
 
 	if (!dev->ver) {
 		dev->ver = readl_relaxed(dev->base);
@@ -1431,7 +1439,9 @@ hw_init_retry:
 		dev->ver >>= 16;
 	}
 	ngd = dev->base + NGD_BASE(dev->ctrl.nr, dev->ver);
+	pr_emerg("payton: ngd ver=%x\n", dev->ver); /* DEBUG payton */
 	laddr = readl_relaxed(ngd + NGD_STATUS);
+	pr_emerg("payton: ngd status=%x\n", laddr); /* DEBUG payton */
 	if (laddr & NGD_LADDR) {
 		u32 int_en = readl_relaxed(ngd + NGD_INT_EN);
 
@@ -1507,7 +1517,9 @@ capability_retry:
 	mb();
 
 	/* reconnect BAM pipes if needed and enable NGD */
+	pr_emerg("payton: ngd setup begin\n"); /* DEBUG payton */
 	ngd_slim_setup(dev);
+	pr_emerg("payton: ngd setup done\n"); /* DEBUG payton */
 
 	timeout = wait_for_completion_timeout(&dev->reconf, HZ);
 	if (!timeout) {
