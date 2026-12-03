@@ -25,6 +25,7 @@
 #include <linux/delay.h>
 #include <linux/ioport.h>
 #include <linux/init.h>
+#include <linux/payton_dbg.h>
 #include <linux/initrd.h>
 #include <linux/memblock.h>
 #include <linux/acpi.h>
@@ -1132,6 +1133,8 @@ void start_kernel(void)
 
 	rcu_init();
 
+	payton_dbg_linear();
+	payton_dbg(4, 0xffffffff);
 	/* Trace events are available after this */
 	trace_init();
 
@@ -1714,7 +1717,9 @@ static noinline void __init kernel_init_freeable(void)
 	padata_init();
 	page_alloc_init_late();
 
+	payton_dbg(6, 0xffffffff);
 	do_basic_setup();
+	payton_dbg(7, 0xffffffff);
 
 	kunit_run_all_tests();
 
