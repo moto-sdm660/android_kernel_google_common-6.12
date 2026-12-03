@@ -170,6 +170,7 @@ static int ngd_slim_qmi_new_server(struct qmi_handle *hdl,
 	struct msm_slim_ctrl *dev =
 		container_of(qmi, struct msm_slim_ctrl, qmi);
 
+	pr_emerg("payton: ngd qmi new server\n"); /* DEBUG payton */
 	SLIM_INFO(dev, "Slimbus QMI new server event received\n");
 	qmi->svc_info.sq_family = AF_QIPCRTR;
 	qmi->svc_info.sq_node = service->node;
@@ -1416,7 +1417,9 @@ hw_init_retry:
 	/* No need to vote if contorller is not in low power mode */
 	if (!mdm_restart &&
 		(cur_state == MSM_CTRL_DOWN || cur_state == MSM_CTRL_ASLEEP)) {
+		pr_emerg("payton: ngd qmi power request\n"); /* DEBUG payton */
 		ret = msm_slim_qmi_power_request(dev, true);
+		pr_emerg("payton: ngd qmi power request done %d\n", ret); /* DEBUG payton */
 		if (ret) {
 			SLIM_WARN(dev, "SLIM power req failed:%d, retry:%d\n",
 					ret, retries);
@@ -1747,6 +1750,7 @@ static void ngd_dom_up(struct work_struct *work)
 	struct msm_slim_ctrl *dev =
 		container_of(dsp, struct msm_slim_ctrl, dsp);
 
+	pr_emerg("payton: ngd dom_up\n"); /* DEBUG payton */
 	/* Make sure qmi service is up before continuing */
 	wait_for_completion_interruptible(&dev->qmi_up);
 

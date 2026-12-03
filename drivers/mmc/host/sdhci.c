@@ -56,6 +56,14 @@ static bool sdhci_send_command(struct sdhci_host *host, struct mmc_command *cmd)
 
 void sdhci_dumpregs(struct sdhci_host *host)
 {
+	static int payton_once; /* DEBUG payton: freeze the screen on the first eMMC error */
+
+	if (!payton_once++) {
+		pr_emerg("payton: sdhci first error, freezing the console\n");
+		local_irq_disable();
+		for (;;)
+			cpu_relax();
+	}
 	SDHCI_DUMP("============ SDHCI REGISTER DUMP ===========\n");
 
 	SDHCI_DUMP("Sys addr:  0x%08x | Version:  0x%08x\n",
