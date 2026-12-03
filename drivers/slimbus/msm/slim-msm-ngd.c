@@ -90,6 +90,14 @@ static int dsp_domr_notify_cb(struct notifier_block *n, unsigned long code,
 static int ngd_slim_qmi_svc_event_init(struct msm_slim_qmi *qmi);
 static void ngd_slim_qmi_svc_event_deinit(struct msm_slim_qmi *qmi);
 
+/* DEBUG payton: payton_ngd_stage=1 skip power up, 2 stop after the QMI power request, 3 skip the BAM setup */
+static int payton_ngd_stage = 9;
+static int __init payton_ngd_stage_setup(char *s)
+{
+	return kstrtoint(s, 0, &payton_ngd_stage) ? 0 : 1;
+}
+__setup("payton_ngd_stage=", payton_ngd_stage_setup);
+
 static irqreturn_t ngd_slim_interrupt(int irq, void *d)
 {
 	struct msm_slim_ctrl *dev = (struct msm_slim_ctrl *)d;
@@ -1403,7 +1411,9 @@ static int ngd_slim_power_up(struct msm_slim_ctrl *dev, bool mdm_restart)
 			NGD_INT_IE_VE_CHG | NGD_INT_DEV_ERR |
 			NGD_INT_TX_MSG_SENT);
 
-	pr_emerg("payton: ngd power_up state=%d\n", cur_state); /* DEBUG payton */
+	pr_emerg("payton: ngd power_up state=%d stage=%d\n", cur_state, payton_ngd_stage); /* DEBUG payton */
+	if (payton_ngd_stage == 1)
+		return -EREMOTEIO;
 	if (!mdm_restart && cur_state == MSM_CTRL_DOWN) {
 		int timeout = wait_for_completion_timeout(&dev->qmi.qmi_comp,
 						HZ);
@@ -1435,6 +1445,8 @@ hw_init_retry:
 	}
 	retries = 0;
 	pr_emerg("payton: ngd power requested\n"); /* DEBUG payton */
+	if (payton_ngd_stage == 2)
+		return -EREMOTEIO;
 
 	if (!dev->ver) {
 		dev->ver = readl_relaxed(dev->base);
@@ -1521,7 +1533,8 @@ capability_retry:
 
 	/* reconnect BAM pipes if needed and enable NGD */
 	pr_emerg("payton: ngd setup begin\n"); /* DEBUG payton */
-	ngd_slim_setup(dev);
+	if (payton_ngd_stage != 3)
+		ngd_slim_setup(dev);
 	pr_emerg("payton: ngd setup done\n"); /* DEBUG payton */
 
 	timeout = wait_for_completion_timeout(&dev->reconf, HZ);
