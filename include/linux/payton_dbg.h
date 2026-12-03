@@ -4,6 +4,7 @@
 #include <linux/types.h>
 void payton_dbg(int stage, u32 color);
 void payton_dbg_linear(void);
+void payton_con_clear(void);
 void payton_dbg_panic_log(void);
 extern bool payton_panic_on_reboot;
 /* status squares, top right, repainted every dump period */

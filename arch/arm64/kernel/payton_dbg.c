@@ -160,6 +160,19 @@ static struct console payton_con = {
 	.index	= -1,
 };
 
+/* Blank the console and restart at the top row (so the next lines stay readable) */
+void payton_con_clear(void)
+{
+	int r;
+
+	if (!payton_dbg_lin)
+		return;
+	for (r = 0; r < ROWS; r++)
+		pc_clear_row(r);
+	pc_row = 0;
+	pc_col = 0;
+}
+
 static int __init payton_con_init(void)
 {
 	if (!payton_dbg_lin)
