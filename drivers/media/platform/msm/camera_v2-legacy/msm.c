@@ -927,6 +927,9 @@ static void msm_print_event_error(struct v4l2_event *event)
 int msm_post_event(struct v4l2_event *event, int timeout)
 {
 	int rc = 0;
+
+	pr_emerg("payton: msm_post_event type=%x id=%u timeout=%d by %s[%d]\n", /* DEBUG payton */
+		 event->type, event->id, timeout, current->comm, current->pid);
 	struct video_device *vdev;
 	struct msm_session *session;
 	struct msm_v4l2_event_data *event_data =
@@ -1085,7 +1088,7 @@ static inline void msm_list_switch(struct list_head *l1,
 
 static int msm_open(struct file *filep)
 {
-	int rc = -1;
+	int rc = (pr_emerg("payton: msm_open (video node) by %s[%d]\n", current->comm, current->pid), -1); /* DEBUG payton */
 	unsigned long flags;
 	struct msm_video_device *pvdev = video_drvdata(filep);
 

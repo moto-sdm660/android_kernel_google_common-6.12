@@ -1202,6 +1202,12 @@ long v4l2_compat_ioctl32(struct file *file, unsigned int cmd, unsigned long arg)
 	else if (vdev->fops->compat_ioctl32)
 		ret = vdev->fops->compat_ioctl32(file, cmd, arg);
 
+	if (!strncmp(current->group_leader->comm, "android.hardwar", 14) || !strncmp(current->group_leader->comm, "provider", 8) || !strncmp(current->comm, "camera", 6)) { /* DEBUG payton */
+		static atomic_t n = ATOMIC_INIT(0);
+
+		if (atomic_inc_return(&n) < 30000)
+			pr_emerg("payton: v4l2 compat ioctl %s cmd=%x ret=%ld (%s)\n", video_device_node_name(vdev), cmd, ret, current->comm);
+	}
 	if (ret == -ENOIOCTLCMD)
 		pr_debug("compat_ioctl32: unknown ioctl '%c', dir=%d, #%d (0x%08x)\n",
 			 _IOC_TYPE(cmd), _IOC_DIR(cmd), _IOC_NR(cmd), cmd);

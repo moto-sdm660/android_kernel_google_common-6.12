@@ -1209,14 +1209,20 @@ static void cpp_release_hardware(struct cpp_device *cpp_dev)
 		tasklet_kill(&cpp_dev->cpp_tasklet);
 		atomic_set(&cpp_dev->irq_cnt, 0);
 	}
+	pr_emerg("BRING-UP cpp release: delete buff queue\n");
 	msm_cpp_delete_buff_queue(cpp_dev);
+	pr_emerg("BRING-UP cpp release: gdscr status\n");
 	msm_cpp_update_gdscr_status(cpp_dev, false);
+	pr_emerg("BRING-UP cpp release: ahb vote\n");
 	if (cam_config_ahb_clk(NULL, 0, CAM_AHB_CLIENT_CPP,
 		CAM_AHB_SUSPEND_VOTE) < 0)
 		pr_err("%s: failed to remove vote for AHB\n", __func__);
+	pr_emerg("BRING-UP cpp release: clocks off\n");
 	msm_camera_clk_enable(&cpp_dev->pdev->dev, cpp_dev->clk_info,
 		cpp_dev->cpp_clk, cpp_dev->num_clks, false);
+	pr_emerg("BRING-UP cpp release: regulators off\n");
 	msm_camera_regulator_enable(cpp_dev->cpp_vdd, cpp_dev->num_reg, false);
+	pr_emerg("BRING-UP cpp release: regulators off done\n");
 	if (cpp_dev->stream_cnt > 0) {
 		pr_warn("stream count active\n");
 		rc = msm_cpp_update_bandwidth_setting(cpp_dev, 0, 0);

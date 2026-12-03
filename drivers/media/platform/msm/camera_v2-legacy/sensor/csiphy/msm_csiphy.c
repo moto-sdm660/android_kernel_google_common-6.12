@@ -1839,6 +1839,7 @@ static int csiphy_probe(struct platform_device *pdev)
 		&(new_csiphy_dev->csiphy_vreg),
 		&(new_csiphy_dev->regulator_count));
 	if (rc < 0) {
+		panic("BRING-UP csiphy: get vreg data from dtsi fail (%d)", rc);
 		rc = -EFAULT;
 		goto csiphy_no_resource;
 	}

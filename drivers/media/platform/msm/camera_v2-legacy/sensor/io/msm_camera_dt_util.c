@@ -1394,7 +1394,10 @@ int32_t msm_sensor_driver_get_gpio_data(
 		goto FREE_GPIO_CONF;
 
 	for (i = 0; i < gpio_array_size; i++) {
-		gpio_array[i] = of_get_gpio(of_node, i);
+		int g = of_get_gpio(of_node, i); /* DEBUG payton */
+
+		pr_emerg("payton: camera of_get_gpio(%pOF, %d) = %d\n", of_node, i, g);
+		gpio_array[i] = g;
 		CDBG("gpio_array[%d] = %d", i, gpio_array[i]);
 	}
 	rc = msm_camera_get_dt_gpio_req_tbl(of_node, gconf, gpio_array,

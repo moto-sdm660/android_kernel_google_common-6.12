@@ -749,7 +749,7 @@ static int32_t msm_sensor_driver_is_special_support(
 int32_t msm_sensor_driver_probe(void *setting,
 	struct msm_sensor_info_t *probed_info, char *entity_name)
 {
-	int32_t                              rc = 0;
+	int32_t                              rc = (pr_emerg("payton: msm_sensor_driver_probe by %s[%d]\n", current->comm, current->pid), 0); /* DEBUG payton */
 	struct msm_sensor_ctrl_t            *s_ctrl = NULL;
 	struct msm_camera_cci_client        *cci_client = NULL;
 	struct msm_camera_sensor_slave_info *slave_info = NULL;

@@ -2870,6 +2870,10 @@ int msm_vfe47_enable_regulators(struct vfe_device *vfe_dev, int enable)
 					vfe_dev->vfe_num_regulators, enable);
 }
 
+/* BRING-UP: name the step that failed (not for -EPROBE_DEFER) */
+#define VFE_FAIL(step) do { if (rc != -EPROBE_DEFER) \
+	panic("BRING-UP vfe47 %s rc=%d", step, rc); } while (0)
+
 int msm_vfe47_get_platform_data(struct vfe_device *vfe_dev)
 {
 	int rc = 0;
@@ -2883,12 +2887,14 @@ int msm_vfe47_get_platform_data(struct vfe_device *vfe_dev)
 					"vfe_vbif", 0);
 	if (!vfe_dev->vfe_vbif_base) {
 		rc = -ENOMEM;
+		VFE_FAIL("vfe_vbif reg base");
 		goto vbif_base_fail;
 	}
 
 	vfe_dev->vfe_irq = msm_camera_get_irq(vfe_dev->pdev, "vfe");
 	if (!vfe_dev->vfe_irq) {
 		rc = -ENODEV;
+		VFE_FAIL("vfe irq");
 		goto vfe_irq_fail;
 	}
 
@@ -2897,6 +2903,7 @@ int msm_vfe47_get_platform_data(struct vfe_device *vfe_dev)
 						"vfe_vbif");
 	if (!vfe_dev->vfe_base_size || !vfe_dev->vfe_vbif_base_size) {
 		rc = -ENOMEM;
+		VFE_FAIL("res size");
 		goto get_res_fail;
 	}
 	vfe_dev->vfe_hw_limit = 0;
@@ -2912,24 +2919,32 @@ int msm_vfe47_get_platform_data(struct vfe_device *vfe_dev)
 				"vfe_fuse", 0);
 	}
 	rc = vfe_dev->hw_info->vfe_ops.platform_ops.get_regulators(vfe_dev);
-	if (rc)
+	if (rc) {
+		VFE_FAIL("get_regulators");
 		goto get_regulator_fail;
+	}
 
 	rc = vfe_dev->hw_info->vfe_ops.platform_ops.get_clks(vfe_dev);
-	if (rc)
+	if (rc) {
+		VFE_FAIL("get_clks");
 		goto get_clkcs_fail;
+	}
 
 	rc = msm_camera_register_irq(vfe_dev->pdev, vfe_dev->vfe_irq,
 		msm_isp_process_irq,
 		IRQF_TRIGGER_RISING, "vfe", vfe_dev);
-	if (rc < 0)
+	if (rc < 0) {
+		VFE_FAIL("register irq");
 		goto irq_register_fail;
+	}
 
 	msm_camera_enable_irq(vfe_dev->vfe_irq, 0);
 
 	rc = msm_isp_init_bandwidth_mgr(vfe_dev, ISP_VFE0 + vfe_dev->pdev->id);
-	if (rc)
+	if (rc) {
+		VFE_FAIL("bandwidth mgr");
 		goto init_bw_fail;
+	}
 
 	return 0;
 

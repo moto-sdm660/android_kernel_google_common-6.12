@@ -111,7 +111,13 @@ __media_ioctl(struct file *filp, unsigned int cmd, unsigned long arg,
 	if (!media_devnode_is_registered(devnode))
 		return -EIO;
 
-	return ioctl_func(filp, cmd, arg);
+	{ /* DEBUG payton */
+		long r = ioctl_func(filp, cmd, arg);
+
+		if (!strncmp(current->group_leader->comm, "android.hardwar", 14) || !strncmp(current->group_leader->comm, "provider", 8) || !strncmp(current->comm, "camera", 6))
+			pr_emerg("payton: media ioctl cmd=%x ret=%ld (%s)\n", cmd, r, current->comm);
+		return r;
+	}
 }
 
 static long media_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
