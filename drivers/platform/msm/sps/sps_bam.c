@@ -223,6 +223,10 @@ polling:
 static irqreturn_t bam_isr(int irq, void *ctxt)
 {
 	struct sps_bam *dev = ctxt;
+	static atomic_t payton_n = ATOMIC_INIT(0); /* DEBUG payton */
+
+	if (atomic_inc_return(&payton_n) < 40)
+		pr_emerg("payton: bam_isr irq=%d bam=%pa\n", irq, BAM_ID(dev));
 
 	SPS_DBG1(dev, "sps:%s: bam:%pa; IRQ #:%d.\n",
 		__func__, BAM_ID(dev), irq);
@@ -316,6 +320,8 @@ int sps_bam_enable(struct sps_bam *dev)
 			return SPS_ERROR;
 		}
 
+		pr_emerg("payton: bam %pa request_irq %d ee=%d manage=0x%x\n", /* DEBUG payton */
+			 BAM_ID(dev), dev->props.irq, dev->props.ee, dev->props.manage);
 		/* Enable the BAM interrupt */
 		irq_mask = BAM_IRQ_ALL;
 		dev->state |= BAM_STATE_IRQ;
