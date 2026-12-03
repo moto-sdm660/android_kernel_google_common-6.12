@@ -2123,7 +2123,7 @@ irqreturn_t msm_isp_process_irq(int irq_num, void *data)
 	if (msm_isp_process_overflow_irq(vfe_dev,
 		&irq_status0, &irq_status1, 0)) {
 		/* if overflow initiated no need to handle the interrupts */
-		pr_err("overflow processed\n");
+		pr_err("payton: VFE%d overflow processed\n", vfe_dev->pdev->id); /* DEBUG payton */
 		return IRQ_HANDLED;
 	}
 
@@ -2131,6 +2131,10 @@ irqreturn_t msm_isp_process_irq(int irq_num, void *data)
 		get_error_mask(&error_mask0, &error_mask1);
 	error_mask0 &= irq_status0;
 	error_mask1 &= irq_status1;
+	if ((error_mask0 != 0) || (error_mask1 != 0)) /* DEBUG payton */
+		pr_emerg_ratelimited("payton: VFE%d error irq0=%x irq1=%x err0=%x err1=%x pp=%x\n",
+			vfe_dev->pdev->id, irq_status0, irq_status1,
+			error_mask0, error_mask1, ping_pong_status);
 	irq_status0 &= ~error_mask0;
 	irq_status1 &= ~error_mask1;
 	if ((error_mask0 != 0) || (error_mask1 != 0))
