@@ -354,6 +354,13 @@ static __poll_t v4l2_poll(struct file *filp, struct poll_table_struct *poll)
 	return res;
 }
 
+/* DEBUG payton: trace what the camera HAL does on the V4L2 nodes */
+static atomic_t payton_cam_n = ATOMIC_INIT(0);
+static bool payton_cam_task(void)
+{
+	return !strncmp(current->comm, "android.hardwar", 14) || !strncmp(current->comm, "camera", 6);
+}
+
 static long v4l2_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	struct video_device *vdev = video_devdata(filp);
@@ -365,6 +372,8 @@ static long v4l2_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 	} else
 		ret = -ENOTTY;
 
+	if (payton_cam_task() && atomic_inc_return(&payton_cam_n) < 1500)
+		pr_emerg("payton: v4l2 ioctl %s cmd=%x ret=%d (%s)\n", video_device_node_name(vdev), cmd, ret, current->comm);
 	return ret;
 }
 
