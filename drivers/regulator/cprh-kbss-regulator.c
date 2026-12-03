@@ -2309,6 +2309,7 @@ static const struct of_device_id cprh_regulator_match_table[] = {
 
 static int cprh_kbss_regulator_probe(struct platform_device *pdev)
 {
+	pr_emerg("CPRh: probe %s\n", dev_name(&pdev->dev));
 	struct device *dev = &pdev->dev;
 	const struct of_device_id *match;
 	struct cpr3_controller *ctrl;

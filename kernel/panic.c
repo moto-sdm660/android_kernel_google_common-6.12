@@ -15,6 +15,7 @@
 #include <linux/kgdb.h>
 #include <linux/kmsg_dump.h>
 #include <linux/kallsyms.h>
+#include <linux/payton_dbg.h>
 #include <linux/notifier.h>
 #include <linux/vt_kern.h>
 #include <linux/module.h>
@@ -353,6 +354,7 @@ void panic(const char *fmt, ...)
 	if (!test_taint(TAINT_DIE) && oops_in_progress <= 1)
 		dump_stack();
 #endif
+	payton_dbg_panic_log();
 
 	/*
 	 * If kgdb is enabled, give it a chance to run before we stop all
