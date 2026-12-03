@@ -710,10 +710,7 @@ static int32_t msm_cpp_poll_rx_empty(void __iomem *cpp_base)
 		CPP_LOW("Poll rx empty\n");
 	} else {
 		pr_err("Poll rx empty failed\n");
-		pr_emerg("payton: cpp rx_stat=%x tx_stat=%x irq_status=%x\n", /* DEBUG payton */
-			msm_camera_io_r(cpp_base + MSM_CPP_MICRO_FIFO_RX_STAT),
-			msm_camera_io_r(cpp_base + MSM_CPP_MICRO_FIFO_TX_STAT),
-			msm_camera_io_r(cpp_base + MSM_CPP_MICRO_IRQGEN_STAT));
+		pr_err("payton: cpp rx_stat=%x after %d retries\n", tmp, retry); /* DEBUG payton */
 		rc = -EINVAL;
 	}
 	return rc;

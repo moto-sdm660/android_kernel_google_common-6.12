@@ -2131,10 +2131,14 @@ irqreturn_t msm_isp_process_irq(int irq_num, void *data)
 		get_error_mask(&error_mask0, &error_mask1);
 	error_mask0 &= irq_status0;
 	error_mask1 &= irq_status1;
-	if ((error_mask0 != 0) || (error_mask1 != 0)) /* DEBUG payton */
-		pr_emerg_ratelimited("payton: VFE%d error irq0=%x irq1=%x err0=%x err1=%x pp=%x\n",
-			vfe_dev->pdev->id, irq_status0, irq_status1,
-			error_mask0, error_mask1, ping_pong_status);
+	if ((error_mask0 != 0) || (error_mask1 != 0)) { /* DEBUG payton */
+		static atomic_t payton_vfe_err = ATOMIC_INIT(0);
+
+		if (atomic_inc_return(&payton_vfe_err) <= 12)
+			pr_err("payton: VFE%d error irq0=%x irq1=%x err0=%x err1=%x pp=%x\n",
+				vfe_dev->pdev->id, irq_status0, irq_status1,
+				error_mask0, error_mask1, ping_pong_status);
+	}
 	irq_status0 &= ~error_mask0;
 	irq_status1 &= ~error_mask1;
 	if ((error_mask0 != 0) || (error_mask1 != 0))
