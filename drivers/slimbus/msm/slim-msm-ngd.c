@@ -1327,6 +1327,10 @@ ngd_enable:
 	/* Enable NGD, and program MSGQs if not already */
 	if (cfg == new_cfg)
 		return;
+	if (payton_ngd_stage == 4) { /* DEBUG payton: skip the NGD enable write */
+		pr_emerg("payton: ngd enable write skipped\n");
+		return;
+	}
 
 	writel_relaxed(new_cfg, dev->base + NGD_BASE(dev->ctrl.nr, dev->ver));
 	/* make sure NGD MSG-Q config goes through */
