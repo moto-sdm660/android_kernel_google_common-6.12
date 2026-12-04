@@ -277,3 +277,10 @@ config ARM_QCOM_OSM_CPUFREQ
 	help
 	  CPU frequency scaling of the Kryo clusters on top of the msm-4.19
 	  OSM clock driver.
+
+config ARM_PAYTON_OSM_PROBE
+	bool "Read-only probe of the SDM630/660 CPU clocks (payton)"
+	depends on ARCH_QCOM
+	help
+	  Exposes the measured CPU frequency and the PLL/OSM registers in
+	  /sys/kernel/payton_cpufreq (debugging).
