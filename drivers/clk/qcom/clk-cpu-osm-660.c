@@ -30,6 +30,9 @@
 #include <linux/regulator/consumer.h>
 #include <linux/kobject.h>
 #include <linux/sysfs.h>
+#include <linux/smp.h>
+#include <linux/moduleparam.h>
+#include <asm/arch_timer.h>
 #include <linux/slab.h>
 #include <linux/firmware/qcom/qcom_scm.h>
 #include <linux/cpufreq.h>
@@ -3247,6 +3250,44 @@ static void osm_boot_capture(void)
 	}
 }
 
+/*
+ * DEBUG: measure the real clock of a CPU: a loop of dependent adds (1 cycle each)
+ * against the 19.2 MHz arch timer, so no userspace in the way.
+ */
+static void osm_measure_fn(void *info)
+{
+	u64 *ticks = info;
+	unsigned long n = 1UL << 22, x = 1;
+	u64 t0 = arch_timer_read_counter(), t1;
+
+	while (n--)
+		asm volatile("add %0,%0,#1\nadd %0,%0,#1\nadd %0,%0,#1\nadd %0,%0,#1\n"
+			     "add %0,%0,#1\nadd %0,%0,#1\nadd %0,%0,#1\nadd %0,%0,#1\n"
+			     : "+r" (x));
+	t1 = arch_timer_read_counter();
+	*ticks = t1 - t0;
+}
+
+static void osm_measure_all(const char *what)
+{
+	char line[96];
+	int cpu, len = 0;
+
+	for_each_online_cpu(cpu) {
+		u64 ticks = 0;
+
+		if (smp_call_function_single(cpu, osm_measure_fn, &ticks, 1) || !ticks)
+			continue;
+		/* adds = 8 << 22 = 33554432; MHz = adds * 19.2 / ticks */
+		len += scnprintf(line + len, sizeof(line) - len, " cpu%d=%llu", cpu,
+				 div64_u64(33554432ULL * 192, ticks * 10));
+	}
+	pr_emerg("OSMEXP mhz %s:%s\n", what, line);
+}
+
+static bool payton_osm_skip;
+core_param(payton_osm_skip, payton_osm_skip, bool, 0444);
+
 /* write a mux config and trigger the update, wait for it to be taken */
 static int osm_mux_set(int c, u32 cfg)
 {
@@ -3301,7 +3342,7 @@ static ssize_t osm_exp_store(struct kobject *kobj, struct kobj_attribute *attr,
 
 	int a = 0, b = 0;
 
-	if (sscanf(buf, "%d %d %d", &v, &a, &b) < 1)
+	if (sscanf(buf, "%i %i %i", &v, &a, &b) < 1)
 		return -EINVAL;
 
 	switch (v) {
@@ -3369,9 +3410,33 @@ static ssize_t osm_exp_store(struct kobject *kobj, struct kobj_attribute *attr,
 			 b < co->num_entries ? co->osm_table[b].virtual_corner : -1, b, rc);
 		break;
 	}
+	case 10:	/* 10 <cluster> <cfg>: any mux value, e.g. 0x500 */
+		rc = osm_mux_set(a, b);
+		pr_emerg("OSMEXP 10: cluster %d mux cfg=%#x rc=%d\n", a, b, rc);
+		break;
+	case 11: {	/* 11 <cluster> <L>: PLL to L, the mux comes back to what it was */
+		u32 cur = osm_peek(osm_rcg_cmd[a] + 4);
+		phys_addr_t pll = osm_pll_base[a];
+
+		rc = osm_mux_set(a, 0x400);
+		osm_poke(pll, 0x0);
+		osm_poke(pll + 4, b);
+		osm_poke(pll, 0x2);
+		udelay(50);
+		osm_poke(pll, 0x6);
+		usleep_range(100, 150);
+		osm_poke(pll, 0x7);
+		usleep_range(100, 150);
+		rc |= osm_mux_set(a, cur);
+		pr_emerg("OSMEXP 11: cluster %d PLL L=%d, mux back to %#x rc=%d\n", a, b, cur, rc);
+		break;
+	}
+	case 12:	/* 12: just measure */
+		break;
 	default:
 		return -EINVAL;
 	}
+	osm_measure_all("after the command");
 	osm_dump_n = 3;
 	schedule_delayed_work(&osm_dump_work, HZ / 2);
 	return n;
@@ -3382,6 +3447,22 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 {
 	payton_con_clear();
 	osm_boot_capture();
+	osm_measure_all("at the start of the probe, before the OSM driver does anything");
+	{
+		static bool osm_exp_done;
+
+		if (!osm_exp_done) {
+			struct kobject *k = kobject_create_and_add("payton_osm_exp", kernel_kobj);
+
+			osm_exp_done = true;
+			if (k)
+				WARN_ON(sysfs_create_file(k, &osm_exp_attr.attr));
+		}
+	}
+	if (payton_osm_skip) {
+		pr_emerg("OSM: payton_osm_skip=1, the OSM is not programmed; only /sys/kernel/payton_osm_exp/run\n");
+		return 0;
+	}
 	pr_emerg("OSM: probe start\n");
 	int rc = 0, cpu, i;
 	int speedbin = 0, pvs_ver = 0;
@@ -3701,12 +3782,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 		 atomic_read(&osm_scm_ok), atomic_read(&osm_scm_fail),
 		 atomic_read(&osm_direct_ok));
 	schedule_delayed_work(&osm_dump_work, HZ);
-	{
-		struct kobject *k = kobject_create_and_add("payton_osm_exp", kernel_kobj);
-
-		if (k)
-			WARN_ON(sysfs_create_file(k, &osm_exp_attr.attr));
-	}
 	platform_device_register_simple("qcom-osm-cpufreq", -1, NULL, 0);
 
 
