@@ -3125,7 +3125,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 {
 	payton_con_clear();
 	pr_emerg("OSM: probe start\n");
-	mdelay(1200);
 	int rc = 0, cpu, i;
 	int speedbin = 0, pvs_ver = 0;
 	bool is_sdm630 = false;
@@ -3169,7 +3168,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	clk_data->clk_num = num_clks;
 
 	pr_emerg("OSM: clk_osm_parse_dt_configs pdev\n");
-	mdelay(1200);
 	rc = clk_osm_parse_dt_configs(pdev);
 	if (rc) {
 		dev_err(&pdev->dev, "Unable to parse device tree configurations\n");
@@ -3177,7 +3175,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	}
 
 	pr_emerg("OSM: clk_osm_resources_init pdev\n");
-	mdelay(1200);
 	rc = clk_osm_resources_init(pdev);
 	if (rc) {
 		if (rc != -EPROBE_DEFER)
@@ -3199,7 +3196,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 		 speedbin, pvs_ver);
 
 	pr_emerg("OSM: clk_osm_get_lut pdev\n");
-	mdelay(1200);
 	rc = clk_osm_get_lut(pdev, &pwrcl_clk, pwrclspeedbinstr);
 	if (rc) {
 		dev_err(&pdev->dev, "Unable to get OSM LUT for power cluster, rc=%d\n",
@@ -3220,7 +3216,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 		 speedbin, pvs_ver);
 
 	pr_emerg("OSM: clk_osm_get_lut pdev\n");
-	mdelay(1200);
 	rc = clk_osm_get_lut(pdev, &perfcl_clk, perfclspeedbinstr);
 	if (rc) {
 		dev_err(&pdev->dev, "Unable to get OSM LUT for perf cluster, rc=%d\n",
@@ -3229,7 +3224,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	}
 
 	pr_emerg("OSM: clk_osm_resolve_open_loop_voltages &pwrcl_clk\n");
-	mdelay(1200);
 	rc = clk_osm_resolve_open_loop_voltages(&pwrcl_clk);
 	if (rc) {
 		if (rc == -EPROBE_DEFER)
@@ -3240,7 +3234,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	}
 
 	pr_emerg("OSM: clk_osm_resolve_open_loop_voltages &perfcl_clk\n");
-	mdelay(1200);
 	rc = clk_osm_resolve_open_loop_voltages(&perfcl_clk);
 	if (rc) {
 		if (rc == -EPROBE_DEFER)
@@ -3251,13 +3244,11 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	}
 
 	pr_emerg("OSM: clk_osm_resolve_crossover_corners &pwrcl_clk\n");
-	mdelay(1200);
 	rc = clk_osm_resolve_crossover_corners(&pwrcl_clk, pdev, NULL);
 	if (rc)
 		dev_info(&pdev->dev, "No APM crossover corner programmed\n");
 
 	pr_emerg("OSM: clk_osm_resolve_crossover_corners &perfcl_clk\n");
-	mdelay(1200);
 	rc = clk_osm_resolve_crossover_corners(&perfcl_clk, pdev,
 				"qcom,perfcl-apcs-mem-acc-threshold-voltage");
 	if (rc)
@@ -3270,14 +3261,12 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	clk_osm_print_osm_table(&perfcl_clk);
 
 	pr_emerg("OSM: clk_osm_setup_hw_table &pwrcl_clk\n");
-	mdelay(1200);
 	rc = clk_osm_setup_hw_table(&pwrcl_clk);
 	if (rc) {
 		dev_err(&pdev->dev, "failed to setup power cluster hardware table\n");
 		goto exit;
 	}
 	pr_emerg("OSM: clk_osm_setup_hw_table &perfcl_clk\n");
-	mdelay(1200);
 	rc = clk_osm_setup_hw_table(&perfcl_clk);
 	if (rc) {
 		dev_err(&pdev->dev, "failed to setup perf cluster hardware table\n");
@@ -3286,7 +3275,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 
 	/* Policy tuning */
 	pr_emerg("OSM: clk_osm_set_cc_policy pdev\n");
-	mdelay(1200);
 	rc = clk_osm_set_cc_policy(pdev);
 	if (rc < 0) {
 		dev_err(&pdev->dev, "cc policy setup failed\n");
@@ -3295,7 +3283,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 
 	/* LLM Freq Policy Tuning */
 	pr_emerg("OSM: clk_osm_set_llm_freq_policy pdev\n");
-	mdelay(1200);
 	rc = clk_osm_set_llm_freq_policy(pdev);
 	if (rc < 0) {
 		dev_err(&pdev->dev, "LLM Frequency Policy setup failed\n");
@@ -3304,7 +3291,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 
 	/* LLM Voltage Policy Tuning */
 	pr_emerg("OSM: clk_osm_set_llm_volt_policy pdev\n");
-	mdelay(1200);
 	rc = clk_osm_set_llm_volt_policy(pdev);
 	if (rc < 0) {
 		dev_err(&pdev->dev, "Failed to set LLM voltage Policy\n");
@@ -3330,13 +3316,11 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	clk_osm_apm_vc_setup(&perfcl_clk);
 
 	pr_emerg("OSM: clk_osm_setup_irq pdev\n");
-	mdelay(1200);
 	rc = clk_osm_setup_irq(pdev, &pwrcl_clk, "pwrcl-irq");
 	if (rc)
 		pr_err("Debug IRQ not set for pwrcl\n");
 
 	pr_emerg("OSM: clk_osm_setup_irq pdev\n");
-	mdelay(1200);
 	rc = clk_osm_setup_irq(pdev, &perfcl_clk, "perfcl-irq");
 	if (rc)
 		pr_err("Debug IRQ not set for perfcl\n");
@@ -3368,7 +3352,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	}
 
 	pr_emerg("OSM: of_clk_add_provider pdev->dev.of_node\n");
-	mdelay(1200);
 	rc = of_clk_add_provider(pdev->dev.of_node, of_clk_src_onecell_get,
 								clk_data);
 	if (rc) {
@@ -3382,7 +3365,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	 * this clock.
 	 */
 	pr_emerg("OSM: clk_set_rate sys_apcsaux_clk_gcc.hw.clk\n");
-	mdelay(1200);
 	rc = clk_set_rate(sys_apcsaux_clk_gcc.hw.clk, init_rate);
 	if (rc) {
 		dev_err(&pdev->dev, "Unable to set init rate on hmss_gpll0, rc=%d\n",
@@ -3392,7 +3374,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	clk_prepare_enable(sys_apcsaux_clk_gcc.hw.clk);
 
 	pr_emerg("OSM: clk_set_rate osm_clk_src.clkr.hw.clk\n");
-	mdelay(1200);
 	rc = clk_set_rate(osm_clk_src.clkr.hw.clk, osm_clk_init_rate);
 	if (rc) {
 		dev_err(&pdev->dev, "Unable to set init rate on osm_clk, rc=%d\n",
@@ -3402,7 +3383,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 
 	/* Make sure index zero is selected */
 	pr_emerg("OSM: clk_set_rate pwrcl_clk.hw.clk\n");
-	mdelay(1200);
 	rc = clk_set_rate(pwrcl_clk.hw.clk, init_rate);
 	if (rc) {
 		dev_err(&pdev->dev, "Unable to set init rate on pwr cluster, rc=%d\n",
@@ -3411,7 +3391,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	}
 
 	pr_emerg("OSM: clk_set_rate perfcl_clk.hw.clk\n");
-	mdelay(1200);
 	rc = clk_set_rate(perfcl_clk.hw.clk, init_rate);
 	if (rc) {
 		dev_err(&pdev->dev, "Unable to set init rate on perf cluster, rc=%d\n",
@@ -3420,7 +3399,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	}
 
 	pr_emerg("OSM: enabling the CPU clocks\n");
-	mdelay(1200);
 	get_online_cpus();
 
 	/* Enable OSM */
@@ -3438,7 +3416,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 
 	/* Set final boot rate */
 	pr_emerg("OSM: clk_set_rate pwrcl_clk.hw.clk\n");
-	mdelay(1200);
 	rc = clk_set_rate(pwrcl_clk.hw.clk, pwrcl_boot_rate);
 	if (rc) {
 		dev_err(&pdev->dev, "Unable to set boot rate on pwr cluster, rc=%d\n",
@@ -3447,7 +3424,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	}
 
 	pr_emerg("OSM: clk_set_rate perfcl_clk.hw.clk\n");
-	mdelay(1200);
 	rc = clk_set_rate(perfcl_clk.hw.clk, perfcl_boot_rate);
 	if (rc) {
 		dev_err(&pdev->dev, "Unable to set boot rate on perf cluster, rc=%d\n",
@@ -3456,7 +3432,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	}
 
 	pr_emerg("OSM: populate OPPs\n");
-	mdelay(1200);
 	populate_opp_table(pdev);
 	populate_debugfs_dir(&pwrcl_clk);
 	populate_debugfs_dir(&perfcl_clk);
@@ -3465,7 +3440,6 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 
 	/* the OPPs are in: the cpufreq driver can take the clusters */
 	pr_emerg("OSM: probe done\n");
-	mdelay(1200);
 	platform_device_register_simple("qcom-osm-cpufreq", -1, NULL, 0);
 
 
