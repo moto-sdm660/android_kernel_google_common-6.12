@@ -27,6 +27,9 @@
 #include <linux/sched.h>
 #include <linux/panic_notifier.h>
 #include <linux/payton_dbg.h>
+#include <linux/regulator/consumer.h>
+#include <linux/kobject.h>
+#include <linux/sysfs.h>
 #include <linux/slab.h>
 #include <linux/firmware/qcom/qcom_scm.h>
 #include <linux/cpufreq.h>
@@ -3200,6 +3203,51 @@ static unsigned long osm_clk_init_rate = 200000000;
 static unsigned long pwrcl_boot_rate = 1401600000;
 static unsigned long perfcl_boot_rate = 1747200000;
 
+/*
+ * DEBUG experiments, run from adb after boot so one image answers several
+ * questions:  echo N > /sys/kernel/payton_osm_exp/run
+ *   1  enable the CPRh regulators (the OSM waits for the voltage ack from CPRh)
+ *   2  put the hmss_gpll0 parent of the auxiliary clock at 300 MHz (index 0)
+ *   3  ask both clusters for their boot rates again
+ *   4  just dump the state
+ */
+static ssize_t osm_exp_store(struct kobject *kobj, struct kobj_attribute *attr,
+			     const char *buf, size_t n)
+{
+	int v, rc, rc2;
+	struct clk *p;
+
+	if (kstrtoint(buf, 0, &v))
+		return -EINVAL;
+
+	switch (v) {
+	case 1:
+		rc = regulator_enable(pwrcl_clk.vdd_reg);
+		rc2 = regulator_enable(perfcl_clk.vdd_reg);
+		pr_emerg("OSMEXP 1: CPRh regulators enabled rc=%d,%d\n", rc, rc2);
+		break;
+	case 2:
+		p = clk_get_parent(sys_apcsaux_clk_gcc.hw.clk);
+		rc = p ? clk_set_rate(p, 300000000) : -ENODEV;
+		pr_emerg("OSMEXP 2: hmss_gpll0 -> 300 MHz rc=%d, now %lu\n", rc,
+			 p ? clk_get_rate(p) : 0);
+		break;
+	case 3:
+		rc = clk_set_rate(pwrcl_clk.hw.clk, 1382400000);
+		rc2 = clk_set_rate(perfcl_clk.hw.clk, 1670400000);
+		pr_emerg("OSMEXP 3: boot rates asked again rc=%d,%d\n", rc, rc2);
+		break;
+	case 4:
+		break;
+	default:
+		return -EINVAL;
+	}
+	osm_dump_n = 3;
+	schedule_delayed_work(&osm_dump_work, HZ / 2);
+	return n;
+}
+static struct kobj_attribute osm_exp_attr = __ATTR(run, 0200, NULL, osm_exp_store);
+
 static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 {
 	payton_con_clear();
@@ -3522,6 +3570,12 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 		 atomic_read(&osm_scm_ok), atomic_read(&osm_scm_fail),
 		 atomic_read(&osm_direct_ok));
 	schedule_delayed_work(&osm_dump_work, HZ);
+	{
+		struct kobject *k = kobject_create_and_add("payton_osm_exp", kernel_kobj);
+
+		if (k)
+			WARN_ON(sysfs_create_file(k, &osm_exp_attr.attr));
+	}
 	platform_device_register_simple("qcom-osm-cpufreq", -1, NULL, 0);
 
 
