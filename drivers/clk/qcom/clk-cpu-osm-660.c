@@ -699,7 +699,8 @@ static int clk_osm_set_rate(struct clk_hw *hw, unsigned long rate,
 		       cpuclk->cluster_num, rate);
 		return -EINVAL;
 	}
-	pr_debug("rate: %lu --> index %d\n", rate, index);
+	pr_emerg("OSMDBG set_rate cl%u rate=%lu index=%d entries=%d\n",
+		 cpuclk->cluster_num, rate, index, cpuclk->num_entries);
 
 	if (cpuclk->llm_sw_overr[0]) {
 		clk_osm_write_reg(cpuclk, cpuclk->llm_sw_overr[0],
@@ -762,8 +763,20 @@ static unsigned long clk_osm_recalc_rate(struct clk_hw *hw,
 
 	index = clk_osm_read_reg(cpuclk, DCVS_PERF_STATE_DESIRED_REG);
 
-	pr_debug("%s: Index %d, freq %ld\n", __func__, index,
-				cpuclk->osm_table[index].frequency);
+	{
+		static int n;
+
+		if (n++ < 20)
+			pr_emerg("OSMDBG recalc cl%u desired=%d entries=%d t0=%lu t1=%lu t2=%lu cur=%lu\n",
+				 cpuclk->cluster_num, index, cpuclk->num_entries,
+				 (unsigned long)cpuclk->osm_table[0].frequency,
+				 (unsigned long)cpuclk->osm_table[1].frequency,
+				 (unsigned long)cpuclk->osm_table[2].frequency,
+				 (index >= 0 && index < OSM_TABLE_SIZE) ?
+				 (unsigned long)cpuclk->osm_table[index].frequency : 0xdeadUL);
+		if (index < 0 || index >= OSM_TABLE_SIZE)
+			return 0;
+	}
 
 	/* Convert index to frequency.
 	 * The frequency corresponding to the index requested might not
