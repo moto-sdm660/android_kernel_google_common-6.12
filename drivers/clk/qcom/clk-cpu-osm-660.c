@@ -41,12 +41,67 @@
  * returned nothing. A refused write leaves the sequencer unloaded, and the CPUs
  * stay on the auxiliary clock, so say it.
  */
+static atomic_t osm_scm_ok, osm_scm_fail, osm_direct_ok;
+
+static u32 osm_peek(phys_addr_t addr)
+{
+	void __iomem *p = ioremap(addr, 4);
+	u32 v = 0xdeadbeef;
+
+	if (p) {
+		v = readl_relaxed(p);
+		iounmap(p);
+	}
+	return v;
+}
+
+/*
+ * DEBUG theory: the TZ refuses the secure write and the sequencer is never
+ * loaded. When it does, write straight to the register (what qcom,osm-no-tz
+ * does) and say so.
+ */
 static inline void scm_io_write(phys_addr_t addr, u32 val)
 {
 	int rc = qcom_scm_io_writel(addr, val);
 
-	if (rc)
-		pr_err("OSM: secure write of %pa failed, rc=%d\n", &addr, rc);
+	if (!rc) {
+		atomic_inc(&osm_scm_ok);
+		return;
+	}
+
+	if (atomic_inc_return(&osm_scm_fail) <= 16)
+		pr_emerg("OSMDBG secure write %pa = %#x REFUSED rc=%d, writing it directly\n",
+			 &addr, val, rc);
+	{
+		void __iomem *p = ioremap(addr, 4);
+
+		if (p) {
+			writel_relaxed(val, p);
+			wmb();
+			iounmap(p);
+			atomic_inc(&osm_direct_ok);
+		}
+	}
+}
+
+/* What the hardware really does: PLL, mux and requested state of both clusters */
+static void osm_state_dump(struct work_struct *w);
+static DECLARE_DELAYED_WORK(osm_dump_work, osm_state_dump);
+static int osm_dump_n;
+
+static void osm_state_dump(struct work_struct *w)
+{
+	pr_emerg("OSMDBG t+%ds scm ok=%d refused=%d direct=%d\n", osm_dump_n * 4,
+		 atomic_read(&osm_scm_ok), atomic_read(&osm_scm_fail),
+		 atomic_read(&osm_direct_ok));
+	pr_emerg("OSMDBG pwrcl: pll mode=%#x L=%u  rcg cmd=%#x cfg=%#x  desired=%u\n",
+		 osm_peek(0x17916000), osm_peek(0x17916004), osm_peek(0x17911050),
+		 osm_peek(0x17911054), osm_peek(0x179c0000 + 0x1f10));
+	pr_emerg("OSMDBG perfcl: pll mode=%#x L=%u  rcg cmd=%#x cfg=%#x  desired=%u\n",
+		 osm_peek(0x17816000), osm_peek(0x17816004), osm_peek(0x17811050),
+		 osm_peek(0x17811054), osm_peek(0x179c0000 + 0x2000 + 0x1f10));
+	if (++osm_dump_n < 4)
+		schedule_delayed_work(&osm_dump_work, 4 * HZ);
 }
 
 /* msm-4.19 names on the 6.12 kernel */
@@ -3463,7 +3518,10 @@ static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 	of_platform_populate(pdev->dev.of_node, NULL, NULL, &pdev->dev);
 
 	/* the OPPs are in: the cpufreq driver can take the clusters */
-	pr_emerg("OSM: probe done\n");
+	pr_emerg("OSM: probe done: secure writes ok=%d refused=%d direct=%d\n",
+		 atomic_read(&osm_scm_ok), atomic_read(&osm_scm_fail),
+		 atomic_read(&osm_direct_ok));
+	schedule_delayed_work(&osm_dump_work, HZ);
 	platform_device_register_simple("qcom-osm-cpufreq", -1, NULL, 0);
 
 
