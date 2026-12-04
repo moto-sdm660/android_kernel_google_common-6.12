@@ -108,6 +108,7 @@ static void osm_state_dump(struct work_struct *w)
 		 osm_peek(0x179c0000 + 0x1f14), osm_peek(0x179c0000 + 0x1f2c),
 		 osm_peek(0x179c0000 + 0x2000 + 0x1f14),
 		 osm_peek(0x179c0000 + 0x2000 + 0x1f2c));
+	pr_emerg("OSMDBG itm_present=%#x\n", osm_peek(0x179d143c));
 	if (++osm_dump_n < 4)
 		schedule_delayed_work(&osm_dump_work, 4 * HZ);
 }
@@ -3211,6 +3212,80 @@ static unsigned long pwrcl_boot_rate = 1401600000;
 static unsigned long perfcl_boot_rate = 1747200000;
 
 /*
+ * DEBUG manual frequency path, no OSM: the bootloader leaves the gold cluster
+ * on its PLL (1668 MHz) and the silver one on hmss_gpll0. Keep the mux value of
+ * the boot state to know the "PLL" source, then reprogram the PLL L value with
+ * the mux parked on GPLL0 (cfg 0x400) and switch back.
+ */
+static u32 osm_boot_cfg[2], osm_boot_cmd[2], osm_boot_pll[2], osm_boot_l[2];
+static const phys_addr_t osm_rcg_cmd[2] = { 0x17911050, 0x17811050 };
+static const phys_addr_t osm_pll_base[2] = { 0x17916000, 0x17816000 };
+
+static void osm_poke(phys_addr_t addr, u32 val)
+{
+	void __iomem *p = ioremap(addr, 4);
+
+	if (p) {
+		writel_relaxed(val, p);
+		wmb();
+		iounmap(p);
+	}
+}
+
+static void osm_boot_capture(void)
+{
+	int c;
+
+	for (c = 0; c < 2; c++) {
+		osm_boot_cmd[c] = osm_peek(osm_rcg_cmd[c]);
+		osm_boot_cfg[c] = osm_peek(osm_rcg_cmd[c] + 4);
+		osm_boot_pll[c] = osm_peek(osm_pll_base[c]);
+		osm_boot_l[c] = osm_peek(osm_pll_base[c] + 4);
+		pr_emerg("OSMDBG boot state %s: rcg cmd=%#x cfg=%#x  pll mode=%#x L=%u\n",
+			 c ? "perfcl" : "pwrcl", osm_boot_cmd[c], osm_boot_cfg[c],
+			 osm_boot_pll[c], osm_boot_l[c]);
+	}
+}
+
+/* write a mux config and trigger the update, wait for it to be taken */
+static int osm_mux_set(int c, u32 cfg)
+{
+	int i;
+
+	osm_poke(osm_rcg_cmd[c] + 4, cfg);
+	osm_poke(osm_rcg_cmd[c], osm_peek(osm_rcg_cmd[c]) | BIT(0));
+	for (i = 0; i < 1000; i++) {
+		if (!(osm_peek(osm_rcg_cmd[c]) & BIT(0)))
+			return 0;
+		udelay(1);
+	}
+	return -ETIMEDOUT;
+}
+
+/* c: 0 silver, 1 gold. lval: PLL multiplier of 19.2 MHz. Returns 0 or -errno */
+static int osm_manual_freq(int c, u32 lval)
+{
+	phys_addr_t pll = osm_pll_base[c];
+	u32 pll_cfg = osm_boot_cfg[1];	/* the gold boot mux is on the PLL */
+	int rc;
+
+	rc = osm_mux_set(c, 0x400);	/* park on hmss_gpll0 */
+	if (rc)
+		return rc;
+	osm_poke(pll, 0x0);
+	osm_poke(pll + 4, lval);
+	osm_poke(pll, 0x2);
+	udelay(50);
+	osm_poke(pll, 0x6);
+	usleep_range(100, 150);
+	osm_poke(pll, 0x7);
+	usleep_range(100, 150);
+	pr_emerg("OSMEXP manual: cluster %d PLL L=%u (%u kHz) mode=%#x, switching the mux to cfg=%#x\n",
+		 c, lval, lval * 19200, osm_peek(pll), pll_cfg);
+	return osm_mux_set(c, pll_cfg);
+}
+
+/*
  * DEBUG experiments, run from adb after boot so one image answers several
  * questions:  echo N > /sys/kernel/payton_osm_exp/run
  *   1  enable the CPRh regulators (the OSM waits for the voltage ack from CPRh)
@@ -3224,7 +3299,9 @@ static ssize_t osm_exp_store(struct kobject *kobj, struct kobj_attribute *attr,
 	int v, rc, rc2;
 	struct clk *p;
 
-	if (kstrtoint(buf, 0, &v))
+	int a = 0, b = 0;
+
+	if (sscanf(buf, "%d %d %d", &v, &a, &b) < 1)
 		return -EINVAL;
 
 	switch (v) {
@@ -3272,6 +3349,26 @@ static ssize_t osm_exp_store(struct kobject *kobj, struct kobj_attribute *attr,
 		pr_emerg("OSMEXP 6: OSM enable toggled off/on\n");
 		break;
 	}
+	case 7:		/* 7 <cluster> <L>: PLL to L and mux to the PLL */
+		rc = osm_manual_freq(a, b);
+		pr_emerg("OSMEXP 7: manual cluster %d L=%d rc=%d\n", a, b, rc);
+		break;
+	case 8:		/* 8 <cluster>: mux back to the boot state, PLL untouched */
+		rc = osm_mux_set(a, osm_boot_cfg[a]);
+		pr_emerg("OSMEXP 8: cluster %d mux back to cfg=%#x rc=%d\n", a,
+			 osm_boot_cfg[a], rc);
+		break;
+	case 9:		/* 9 <cluster> <LUT index>: CPRh voltage corner of that index */
+	{
+		struct clk_osm *co = a ? &perfcl_clk : &pwrcl_clk;
+
+		rc = b < co->num_entries ?
+		     regulator_set_voltage(co->vdd_reg, co->osm_table[b].virtual_corner,
+					   co->osm_table[b].virtual_corner) : -EINVAL;
+		pr_emerg("OSMEXP 9: cluster %d corner %d (index %d) rc=%d\n", a,
+			 b < co->num_entries ? co->osm_table[b].virtual_corner : -1, b, rc);
+		break;
+	}
 	default:
 		return -EINVAL;
 	}
@@ -3284,6 +3381,7 @@ static struct kobj_attribute osm_exp_attr = __ATTR(run, 0200, NULL, osm_exp_stor
 static int clk_cpu_osm_driver_probe(struct platform_device *pdev)
 {
 	payton_con_clear();
+	osm_boot_capture();
 	pr_emerg("OSM: probe start\n");
 	int rc = 0, cpu, i;
 	int speedbin = 0, pvs_ver = 0;
