@@ -711,8 +711,6 @@ static int clk_osm_set_rate(struct clk_hw *hw, unsigned long rate,
 		       cpuclk->cluster_num, rate);
 		return -EINVAL;
 	}
-	pr_emerg("OSMDBG set_rate cl%u rate=%lu index=%d entries=%d\n",
-		 cpuclk->cluster_num, rate, index, cpuclk->num_entries);
 
 	if (cpuclk->llm_sw_overr[0]) {
 		clk_osm_write_reg(cpuclk, cpuclk->llm_sw_overr[0],
