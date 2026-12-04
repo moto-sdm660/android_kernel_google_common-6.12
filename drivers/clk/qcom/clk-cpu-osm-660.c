@@ -103,6 +103,11 @@ static void osm_state_dump(struct work_struct *w)
 	pr_emerg("OSMDBG perfcl: pll mode=%#x L=%u  rcg cmd=%#x cfg=%#x  desired=%u\n",
 		 osm_peek(0x17816000), osm_peek(0x17816004), osm_peek(0x17811050),
 		 osm_peek(0x17811054), osm_peek(0x179c0000 + 0x2000 + 0x1f10));
+	pr_emerg("OSMDBG engine: osm_clk_src cmd=%#x cfg=%#x  pwr intr dev=%#x met=%#x  perf intr dev=%#x met=%#x\n",
+		 osm_peek(0x179d1000 + 0x12c), osm_peek(0x179d1000 + 0x130),
+		 osm_peek(0x179c0000 + 0x1f14), osm_peek(0x179c0000 + 0x1f2c),
+		 osm_peek(0x179c0000 + 0x2000 + 0x1f14),
+		 osm_peek(0x179c0000 + 0x2000 + 0x1f2c));
 	if (++osm_dump_n < 4)
 		schedule_delayed_work(&osm_dump_work, 4 * HZ);
 }
@@ -867,9 +872,9 @@ static const struct parent_map gcc_parent_map_1[] = {
 	{ LMH_LITE_CLK_SRC, 1 },
 };
 
-static const char * const gcc_parent_names_1[] = {
-	"xo",
-	"hmss_gpll0_clk_src",
+static const struct clk_parent_data gcc_parent_data_1[] = {
+	{ .fw_name = "xo_a" },		/* "xo" is not a clock name on 6.12 */
+	{ .name = "hmss_gpll0_clk_src" },
 };
 
 static struct freq_tbl ftbl_osm_clk_src[] = {
@@ -886,7 +891,7 @@ static struct clk_rcg2 osm_clk_src = {
 	.freq_tbl = ftbl_osm_clk_src,
 	.clkr.hw.init = &(struct clk_init_data){
 		.name = "osm_clk_src",
-		.parent_names = gcc_parent_names_1,
+		.parent_data = gcc_parent_data_1,
 		.num_parents = 2,
 		.ops = &clk_rcg2_ops,
 	},
@@ -899,6 +904,8 @@ static struct clk_fixed_factor sys_apcsaux_clk_gcc = {
 		.name = "sys_apcsaux_clk_gcc",
 		.parent_names = (const char *[]){ "hmss_gpll0_clk_src" },
 		.num_parents = 1,
+		/* init_rate (300 MHz) is meant for hmss_gpll0, LUT index 0 */
+		.flags = CLK_SET_RATE_PARENT,
 		.ops = &clk_fixed_factor_ops,
 	},
 };
@@ -3239,6 +3246,32 @@ static ssize_t osm_exp_store(struct kobject *kobj, struct kobj_attribute *attr,
 		break;
 	case 4:
 		break;
+	case 5:
+		rc = clk_set_rate(osm_clk_src.clkr.hw.clk, 200000000);
+		rc2 = clk_prepare_enable(osm_clk_src.clkr.hw.clk);
+		pr_emerg("OSMEXP 5: osm_clk_src 200 MHz rc=%d, enabled rc=%d, rate %lu\n",
+			 rc, rc2, clk_get_rate(osm_clk_src.clkr.hw.clk));
+		break;
+	case 6: {
+		void __iomem *a = ioremap(0x179c0000 + ENABLE_REG, 4);
+		void __iomem *b = ioremap(0x179c0000 + 0x2000 + ENABLE_REG, 4);
+
+		if (a && b) {
+			writel_relaxed(0, a);
+			writel_relaxed(0, b);
+			wmb();
+			udelay(10);
+			writel_relaxed(1, a);
+			writel_relaxed(1, b);
+			wmb();
+		}
+		if (a)
+			iounmap(a);
+		if (b)
+			iounmap(b);
+		pr_emerg("OSMEXP 6: OSM enable toggled off/on\n");
+		break;
+	}
 	default:
 		return -EINVAL;
 	}
