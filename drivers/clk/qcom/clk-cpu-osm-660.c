@@ -90,6 +90,98 @@ static inline void scm_io_write(phys_addr_t addr, u32 val)
 	}
 }
 
+/*
+ * DEBUG theory: msm-4.19 (qcom,spm-v2) enables the AVS interface of the two L2
+ * SAWs, through which the CPRh controllers ask the PMIC for voltage, before
+ * CPR and the OSM start (msm_spm_probe_done()). Nothing does it on 6.12.
+ * payton_saw=0 leaves them as the bootloader did; "13" then writes them.
+ */
+#define SAW_VCTL	0x900
+#define SAW_AVS_CTL	0x904
+#define SAW_AVS_LIMIT	0x908
+#define SAW_AVS_STS	0xc14
+#define SAW_PMIC_STS	0xc18
+#define SAW_VERSION	0xfd0
+
+static const phys_addr_t saw_base[2] = { 0x17912000, 0x17812000 };
+static bool payton_saw = true;
+core_param(payton_saw, payton_saw, bool, 0444);
+
+static void saw_dump(const char *what)
+{
+	int c;
+
+	for (c = 0; c < 2; c++)
+		pr_emerg("SAWDBG %s %s: ver=%#x vctl=%#x avs_ctl=%#x avs_limit=%#x avs_sts=%#x pmic_sts=%#x\n",
+			 what, c ? "perfcl" : "pwrcl",
+			 osm_peek(saw_base[c] + SAW_VERSION),
+			 osm_peek(saw_base[c] + SAW_VCTL),
+			 osm_peek(saw_base[c] + SAW_AVS_CTL),
+			 osm_peek(saw_base[c] + SAW_AVS_LIMIT),
+			 osm_peek(saw_base[c] + SAW_AVS_STS),
+			 osm_peek(saw_base[c] + SAW_PMIC_STS));
+}
+
+/* the values of the 4.19 sdm630.dtsi, in its order */
+static void saw_enable_avs(void)
+{
+	int c;
+
+	for (c = 0; c < 2; c++) {
+		void __iomem *base = ioremap(saw_base[c], SZ_4K);
+
+		if (!base) {
+			pr_emerg("SAWDBG cannot map SAW %d\n", c);
+			continue;
+		}
+		writel_relaxed(0x1010031, base + SAW_AVS_CTL);
+		writel_relaxed(0x4580458, base + SAW_AVS_LIMIT);
+		wmb();
+		iounmap(base);
+	}
+}
+
+static int __init payton_saw_init(void)
+{
+	struct device_node *np;
+
+	np = of_find_compatible_node(NULL, NULL, "qcom,clk-cpu-osm-sdm630");
+	if (!np)
+		return 0;
+	of_node_put(np);
+
+	saw_dump("as booted");
+	if (payton_saw) {
+		saw_enable_avs();
+		saw_dump("after the 4.19 AVS values");
+	} else {
+		pr_emerg("SAWDBG payton_saw=0, not touching them\n");
+	}
+	return 0;
+}
+postcore_initcall(payton_saw_init);
+
+/* DEBUG: what msm-4.19 does for qcom,legacy-lmh-enable, both clusters */
+static void osm_lmh_enable(void)
+{
+	static const u32 fn[] = { 0x54484d4c, 0x43524e54, 0x52454c00, 0x42434c00 };
+	static const u32 cluster[] = { 0x6370302d, 0x6370312d };
+	int c, i;
+
+	if (!qcom_scm_lmh_dcvsh_available()) {
+		pr_emerg("LMHDBG the TZ has no LMh DCVSh call\n");
+		return;
+	}
+	for (c = 0; c < 2; c++)
+		for (i = 0; i < ARRAY_SIZE(fn); i++)
+			pr_emerg("LMHDBG cluster %d algo %#x enable rc=%d\n", c, fn[i],
+				 qcom_scm_lmh_dcvsh(fn[i], 0x454e424c, 1,
+						    0x44435653, cluster[c], 0));
+	pr_emerg("LMHDBG profile change rc=%d\n", qcom_scm_lmh_profile_change(1));
+}
+
+static void osm_measure_all(const char *what);
+
 /* What the hardware really does: PLL, mux and requested state of both clusters */
 static void osm_state_dump(struct work_struct *w);
 static DECLARE_DELAYED_WORK(osm_dump_work, osm_state_dump);
@@ -112,6 +204,8 @@ static void osm_state_dump(struct work_struct *w)
 		 osm_peek(0x179c0000 + 0x2000 + 0x1f14),
 		 osm_peek(0x179c0000 + 0x2000 + 0x1f2c));
 	pr_emerg("OSMDBG itm_present=%#x\n", osm_peek(0x179d143c));
+	saw_dump("now");
+	osm_measure_all("periodic");
 	if (++osm_dump_n < 4)
 		schedule_delayed_work(&osm_dump_work, 4 * HZ);
 }
@@ -3432,6 +3526,14 @@ static ssize_t osm_exp_store(struct kobject *kobj, struct kobj_attribute *attr,
 		break;
 	}
 	case 12:	/* 12: just measure */
+		break;
+	case 13:	/* 13: write the 4.19 AVS values to the SAWs now */
+		saw_dump("before 13");
+		saw_enable_avs();
+		saw_dump("after 13");
+		break;
+	case 14:	/* 14: enable the LMh algorithms */
+		osm_lmh_enable();
 		break;
 	default:
 		return -EINVAL;
