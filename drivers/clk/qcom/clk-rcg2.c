@@ -1098,6 +1098,16 @@ static int clk_gfx3d_determine_rate(struct clk_hw *hw,
 	req->rate = req->best_parent_rate = parent_req.rate;
 	req->rate /= mux_div;
 
+	{
+		static int gfx3d_dbg;
+
+		if (gfx3d_dbg++ < 60)
+			pr_info("GFX3DDBG asked parent %lu -> %s (%lu Hz, p1 %lu, p2 %lu), rate %lu\n",
+				parent_req.rate, clk_hw_get_name(req->best_parent_hw),
+				parent_req.rate, clk_hw_get_rate(p1),
+				clk_hw_get_rate(p2), req->rate);
+	}
+
 	return 0;
 }
 
