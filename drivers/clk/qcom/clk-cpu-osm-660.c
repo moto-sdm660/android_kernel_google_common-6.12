@@ -105,11 +105,11 @@ static inline void scm_io_write(phys_addr_t addr, u32 val)
 
 static const phys_addr_t saw_base[2] = { 0x17912000, 0x17812000 };
 /*
- * payton_saw: 0 = never (then "13" writes them), 1 = at postcore (before CPRh
+ * payton_saw: 0 = never (default; "13" writes them, init does it at boot_completed), 1 = at postcore (before CPRh
  * and the OSM), 2 = when CPRh asks (msm_spm_probe_done(), right before it
  * enables the closed loop), 3 = 20 s after boot.
  */
-static int payton_saw = 1;
+static int payton_saw;
 core_param(payton_saw, payton_saw, int, 0444);
 
 static void saw_dump(const char *what)
