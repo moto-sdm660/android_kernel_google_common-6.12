@@ -42,7 +42,8 @@
 static inline int msm_spm_avs_enable_irq(unsigned int cpu, int irq) { return 0; }
 static inline int msm_spm_avs_disable_irq(unsigned int cpu, int irq) { return 0; }
 static inline int msm_spm_avs_clear_irq(unsigned int cpu, int irq) { return 0; }
-static inline int msm_spm_probe_done(void) { return 0; }
+int payton_saw_probe_done(void);
+static inline int msm_spm_probe_done(void) { return payton_saw_probe_done(); }
 
 #define CPR3_REGULATOR_CORNER_INVALID	(-1)
 #define CPR3_RO_MASK			GENMASK(CPR3_RO_COUNT - 1, 0)

@@ -104,8 +104,13 @@ static inline void scm_io_write(phys_addr_t addr, u32 val)
 #define SAW_VERSION	0xfd0
 
 static const phys_addr_t saw_base[2] = { 0x17912000, 0x17812000 };
-static bool payton_saw = true;
-core_param(payton_saw, payton_saw, bool, 0444);
+/*
+ * payton_saw: 0 = never (then "13" writes them), 1 = at postcore (before CPRh
+ * and the OSM), 2 = when CPRh asks (msm_spm_probe_done(), right before it
+ * enables the closed loop), 3 = 20 s after boot.
+ */
+static int payton_saw = 1;
+core_param(payton_saw, payton_saw, int, 0444);
 
 static void saw_dump(const char *what)
 {
@@ -151,15 +156,45 @@ static int __init payton_saw_init(void)
 	of_node_put(np);
 
 	saw_dump("as booted");
-	if (payton_saw) {
+	if (payton_saw == 1) {
 		saw_enable_avs();
 		saw_dump("after the 4.19 AVS values");
+	} else if (payton_saw) {
+		pr_emerg("SAWDBG payton_saw=%d: not yet\n", payton_saw);
 	} else {
 		pr_emerg("SAWDBG payton_saw=0, not touching them\n");
 	}
 	return 0;
 }
 postcore_initcall(payton_saw_init);
+
+/* called by CPRh just before it enables the hardware closed loop */
+int payton_saw_probe_done(void)
+{
+	static bool done;
+
+	if (payton_saw == 2 && !done) {
+		done = true;
+		saw_enable_avs();
+		saw_dump("probe_done");
+	}
+	return 0;
+}
+
+static void saw_late_fn(struct work_struct *w)
+{
+	saw_enable_avs();
+	saw_dump("late");
+}
+static DECLARE_DELAYED_WORK(saw_late_work, saw_late_fn);
+
+static int __init payton_saw_late(void)
+{
+	if (payton_saw == 3)
+		schedule_delayed_work(&saw_late_work, 20 * HZ);
+	return 0;
+}
+late_initcall(payton_saw_late);
 
 /* DEBUG: what msm-4.19 does for qcom,legacy-lmh-enable, both clusters */
 static void osm_lmh_enable(void)
